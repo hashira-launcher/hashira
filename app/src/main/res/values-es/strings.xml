@@ -52,6 +52,8 @@
     <string name="wx_clear">Despejado</string>
     <string name="wx_mostly_clear">Mayormente despejado</string>
     <string name="wx_partly_cloudy">Parcialmente nublado</string>
+    <string name="wx_clear_night">Noche despejada</string>
+    <string name="wx_partly_cloudy_night">Noche parcialmente nublada</string>
     <string name="wx_cloudy">Nublado</string>
     <string name="wx_fog">Niebla</string>
     <string name="wx_drizzle">Llovizna</string>
@@ -198,6 +200,7 @@
     <string name="edge_zone">Franja del borde: abre la lista y recorre las letras</string>
     <string name="scrub_reach">Recorrido del dedo para cubrir toda la lista</string>
     <string name="touch_hint">Toca cualquier espacio libre con un solo dedo y la lista se abre al instante. Sin soltar, desliza hacia arriba y abajo para moverte por las letras; al soltar queda abierta. Funciona en cualquier lugar salvo sobre tus iconos favoritos. La pulsación larga en un espacio libre no abre los ajustes: usa el botón ···, el menú de una app o el final de la lista A–Z. Con el doble toque para bloquear activado, hace falta mantener apenas un instante.</string>
+    <string name="icon_hit_extra">Área de toque extra junto a los iconos</string>
     <string name="icon_tap_margin">Zona protegida junto a los iconos</string>
     <string name="frequent_title">Frecuentes</string>
     <string name="frequent_show">Mostrar apps frecuentes arriba</string>

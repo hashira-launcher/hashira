@@ -4,15 +4,15 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
 import com.hashira.launcher.R
 
-enum class WeatherKind { SUN, PARTLY, CLOUD, FOG, RAIN, SNOW, THUNDER }
+enum class WeatherKind { SUN, MOON, PARTLY, MOON_PARTLY, CLOUD, FOG, RAIN, SNOW, THUNDER }
 
 /** Result of looking up the icon for a condition in the pack (bmp = null: none, the drawn one is used). */
 class WeatherIconHit(val bmp: ImageBitmap?)
 
-/** Open-Meteo WMO code -> icon type. */
-fun weatherKind(code: Int): WeatherKind = when (code) {
-    0, 1 -> WeatherKind.SUN
-    2 -> WeatherKind.PARTLY
+/** Open-Meteo WMO code -> icon type (clear and partly cloudy skies have a night version). */
+fun weatherKind(code: Int, isDay: Boolean = true): WeatherKind = when (code) {
+    0, 1 -> if (isDay) WeatherKind.SUN else WeatherKind.MOON
+    2 -> if (isDay) WeatherKind.PARTLY else WeatherKind.MOON_PARTLY
     3 -> WeatherKind.CLOUD
     45, 48 -> WeatherKind.FOG
     51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> WeatherKind.RAIN
@@ -42,7 +42,9 @@ fun weatherDesc(code: Int): Int = when (code) {
 @StringRes
 fun weatherKindLabel(kind: WeatherKind): Int = when (kind) {
     WeatherKind.SUN -> R.string.wx_clear
+    WeatherKind.MOON -> R.string.wx_clear_night
     WeatherKind.PARTLY -> R.string.wx_partly_cloudy
+    WeatherKind.MOON_PARTLY -> R.string.wx_partly_cloudy_night
     WeatherKind.CLOUD -> R.string.wx_cloudy
     WeatherKind.FOG -> R.string.wx_fog
     WeatherKind.RAIN -> R.string.wx_rain
@@ -69,9 +71,17 @@ fun detectWeatherIcon(kind: WeatherKind, names: List<String>): String? {
     return when (kind) {
         WeatherKind.SUN -> pick("clear", "sunny", "sun",
             none = listOf("cloud", "rain", "snow", "storm", "thunder", "fog", "partly", "set", "rise", "night"))
-        WeatherKind.PARTLY -> pick("partly", "few_clouds", "scattered", "sun_cloud", "cloud_sun", "mostly_cloudy", "mostly_sunny")
+        WeatherKind.MOON -> pick("night", "moon",
+            none = listOf("cloud", "rain", "snow", "storm", "thunder", "fog", "partly"))
+        WeatherKind.PARTLY -> pick("partly", "few_clouds", "scattered", "sun_cloud", "cloud_sun", "mostly_cloudy", "mostly_sunny",
+            none = listOf("night", "moon"))
+        WeatherKind.MOON_PARTLY -> candidates.firstOrNull { n ->
+            val l = n.lowercase()
+            (l.contains("night") || l.contains("moon")) && l.contains("cloud") &&
+                listOf("rain", "snow", "storm", "thunder", "fog").none { l.contains(it) }
+        }
         WeatherKind.CLOUD -> pick("cloudy", "cloud", "overcast",
-            none = listOf("sun", "partly", "rain", "snow", "storm", "thunder", "fog", "night"))
+            none = listOf("sun", "partly", "rain", "snow", "storm", "thunder", "fog", "night", "moon"))
         WeatherKind.FOG -> pick("fog", "mist", "haze", "smoke")
         WeatherKind.RAIN -> pick("rain", "shower", "drizzle", none = listOf("snow", "thunder", "storm"))
         WeatherKind.SNOW -> pick("snow", "flurr", "sleet", "hail")

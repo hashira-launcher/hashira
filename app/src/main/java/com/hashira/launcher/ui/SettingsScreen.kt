@@ -194,6 +194,9 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 vm.update { it.copy(edgeMarginDp = v.roundToInt()) }
             }
             SwitchRow(stringResource(R.string.avoid_gestures), s.avoidGestureZone) { v -> vm.update { it.copy(avoidGestureZone = v) } }
+            SliderRow(stringResource(R.string.icon_hit_extra), s.iconHitExtraDp.toFloat(), 0f..96f, { "${it.roundToInt()} dp" }) { v ->
+                vm.update { it.copy(iconHitExtraDp = v.roundToInt()) }
+            }
             SliderRow(stringResource(R.string.icon_tap_margin), s.iconTapMarginDp.toFloat(), 0f..120f, { "${it.roundToInt()} dp" }) { v ->
                 vm.update { it.copy(iconTapMarginDp = v.roundToInt()) }
             }

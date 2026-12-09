@@ -64,9 +64,6 @@ internal val Legible = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.6f),
 /** Packages with active notifications (provided by MainActivity). */
 internal val LocalNotificationDots = compositionLocalOf { emptySet<String>() }
 
-/** Extra touch area of each row toward the screen center (invisible, only enlarges the touch target). */
-internal val ROW_HIT_EXTRA: Dp = 24.dp
-
 /** Menu actions of an app that need their own dialog in the host screen. */
 @Immutable
 internal class AppActions(
@@ -134,8 +131,9 @@ internal fun AppRow(
                     onLongClick = { menu = true }
                 )
                 .padding(
-                    start = if (start || fillWidth) 6.dp else 6.dp + ROW_HIT_EXTRA,
-                    end = if (!start || fillWidth) 6.dp else 6.dp + ROW_HIT_EXTRA,
+                    // Extra touch area toward the screen center (invisible, only enlarges the touch target)
+                    start = if (start || fillWidth) 6.dp else (6 + s.iconHitExtraDp).dp,
+                    end = if (!start || fillWidth) 6.dp else (6 + s.iconHitExtraDp).dp,
                     top = 2.dp, bottom = 2.dp
                 ),
             horizontalArrangement = if (start) Arrangement.Start else Arrangement.End,

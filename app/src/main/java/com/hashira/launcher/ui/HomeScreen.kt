@@ -281,7 +281,7 @@ private fun isOverIcons(p: Offset, bounds: Rect?, list: LazyListState, s: Launch
         val top = bounds.top + rows.first().offset - slack
         val bottom = bounds.top + rows.last().offset + rows.last().size + slack
         val rowWidth = if (s.labelMode == LabelMode.ICON_AND_NAME) minOf(bounds.width, 310.dp.toPx())
-        else (s.iconSizeDp + 12).dp.toPx() + ROW_HIT_EXTRA.toPx()
+        else (s.iconSizeDp + 12 + s.iconHitExtraDp).dp.toPx()
         val reach = rowWidth + s.iconTapMarginDp.dp.toPx()
         // Only counts from the column edge: the screen margin (free gap) opens the list
         when {
@@ -458,7 +458,7 @@ private fun HeaderBlock(s: LauncherSettings, weather: WeatherData?, vm: Launcher
                         )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            WeatherGlyph(weatherKind(weather.code), s, vm, s.weatherIconDp)
+                            WeatherGlyph(weatherKind(weather.code, weather.isDay), s, vm, s.weatherIconDp)
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(

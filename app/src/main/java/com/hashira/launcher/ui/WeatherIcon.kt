@@ -30,6 +30,14 @@ internal fun WeatherIcon(kind: WeatherKind, sizeDp: Int, color: Color = Color.Wh
         val stroke = Stroke(width = s * 0.06f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (kind) {
             WeatherKind.SUN -> sun(s, 0.5f, 0.5f, 0.17f, color, stroke)
+            WeatherKind.MOON -> moon(s, 0.5f, 0.5f, 0.26f, color, stroke)
+            WeatherKind.MOON_PARTLY -> {
+                moon(s, 0.30f, 0.30f, 0.15f, color, stroke)
+                withTransform({
+                    translate(left = s * 0.14f, top = s * 0.12f)
+                    scale(0.8f, 0.8f, pivot = Offset.Zero)
+                }) { cloud(s, color, stroke) }
+            }
             WeatherKind.CLOUD -> cloud(s, color, stroke)
             WeatherKind.PARTLY -> {
                 sun(s, 0.27f, 0.27f, 0.10f, color, stroke)
@@ -82,6 +90,14 @@ private fun DrawScope.sun(s: Float, cx: Float, cy: Float, r: Float, color: Color
         drawLine(color, c + d * (r * s * 1.55f), c + d * (r * s * 2.25f),
             strokeWidth = stroke.width, cap = StrokeCap.Round)
     }
+}
+
+/** Crescent moon outline: a circle with a bite taken out of its upper right side. */
+private fun DrawScope.moon(s: Float, cx: Float, cy: Float, r: Float, color: Color, stroke: Stroke) {
+    val c = Offset(cx * s, cy * s)
+    val outer = Path().apply { addOval(Rect(c, r * s)) }
+    val bite = Path().apply { addOval(Rect(c + Offset(r * s * 0.55f, -r * s * 0.45f), r * s * 0.85f)) }
+    drawPath(Path.combine(PathOperation.Difference, outer, bite), color, style = stroke)
 }
 
 /** Cloud outline: union of three circles and a rounded base. */

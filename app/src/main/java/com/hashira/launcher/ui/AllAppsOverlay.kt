@@ -5,6 +5,7 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.Orientation
@@ -35,6 +36,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,7 @@ private val STRIP: List<String> = listOf("★") + ('A'..'Z').map { it.toString()
 private val LETTER_KEYS: Set<String> = STRIP.drop(1).toSet()
 private const val PRIVATE_KEY = "private"
 private const val FREQ_KEY = "freq"
+private val END_PADDING = 32.dp // breathing space under the last app
 
 /** Height (0..1 of the list area) at which the chosen letter's apps are shown: the middle, to reach them comfortably with the thumb. */
 private const val CENTER = 0.5f
@@ -278,11 +281,37 @@ internal fun AllAppsOverlay(
         }.collect { v ->
             if (v != null) {
                 fingerY.floatValue = v.first
-                scrubSection = v.second
+                scrubSection = if (v.second == FREQ_KEY) "★" else v.second
             } else if (touchY == null && edgeY == null && holdY() == null) {
                 fingerY.floatValue = Float.NaN
                 scrubSection = null
             }
+        }
+    }
+
+    // While scrubbing, the list keeps half a screen of room below so the last letters can reach the middle.
+    // When the finger lifts it glides back to the real end of the list and the room disappears,
+    // so a hard fling to the end stops at the bottom instead of bouncing back to the middle.
+    val scrubActive by remember { derivedStateOf { touchY != null || edgeY != null || holdY() != null } }
+    var settling by remember { mutableStateOf(false) }
+    val scrubbed = remember { booleanArrayOf(false) }
+    LaunchedEffect(scrubActive) {
+        if (scrubActive) {
+            scrubbed[0] = true
+            return@LaunchedEffect
+        }
+        if (!scrubbed[0]) return@LaunchedEffect
+        scrubbed[0] = false
+        val info = listState.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull()
+        if (last == null || last.index != info.totalItemsCount - 1) return@LaunchedEffect
+        val gap = (info.viewportEndOffset - with(density) { END_PADDING.toPx() }) - (last.offset + last.size)
+        if (gap <= 0f) return@LaunchedEffect
+        settling = true
+        try {
+            listState.animateScrollBy(-gap)
+        } finally {
+            settling = false
         }
     }
 
@@ -374,10 +403,11 @@ internal fun AllAppsOverlay(
                             .fillMaxSize()
                             .padding(if (listAtStart) PaddingValues(end = STRIP_GUTTER) else PaddingValues(start = STRIP_GUTTER)),
                         horizontalAlignment = horizontal,
-                        // Top and bottom: half the list, so the first and the last letters can also be centered.
+                        // Top: half the list, so the first letter can be centered. Bottom: half the list only while
+                        // scrubbing (and while gliding back), otherwise just a short breathing space.
                         contentPadding = PaddingValues(
                             top = with(density) { (listHeight * CENTER).toDp() },
-                            bottom = with(density) { (listHeight * CENTER).toDp() }
+                            bottom = if (scrubActive || settling) with(density) { (listHeight * CENTER).toDp() } else END_PADDING
                         )
                     ) {
                         items(model.items, key = { it.key }, contentType = { it.type }) { item ->
@@ -452,7 +482,7 @@ internal fun AllAppsOverlay(
                             val active = key == scrubSection
                             val color = when {
                                 active -> Color.White
-                                key in model.sectionStart -> Color.White.copy(alpha = 0.6f)
+                                model.startOf(i) >= 0 -> Color.White.copy(alpha = 0.6f)
                                 else -> Color.White.copy(alpha = 0.22f)
                             }
                             // The wave is computed in the layout phase: nothing recomposes when moving the finger
@@ -584,14 +614,15 @@ private fun buildModel(
 ): OverlayModel {
     val visible = apps.filter { it.key !in s.hidden && it.profile != ProfileKind.PRIVATE }
     val byKey = visible.associateBy { it.key }
-    val favs = s.favorites.mapNotNull { byKey[it] }
-    val favKeys = favs.map { it.key }.toSet()
+    // Each letter has its own ranking: the most opened app first, then the next one, and the rest in alphabetical order
+    // (the sort is stable, so apps with the same count keep their alphabetical order).
     val groups = visible.groupBy { sectionOf(it.label) }
+        .mapValues { (_, group) -> group.sortedByDescending { usage[it.key] ?: 0 } }
     val priv = profiles.firstOrNull { it.kind == ProfileKind.PRIVATE }
 
-    // Frequent: the most opened from hashira (at least 2 times), without repeating favorites
+    // Frequent: the most opened from hashira (at least 2 times)
     val frequent = if (!s.showFrequent) emptyList() else usage.entries
-        .filter { it.value >= 2 && it.key !in favKeys }
+        .filter { it.value >= 2 }
         .sortedByDescending { it.value }
         .mapNotNull { byKey[it.key] }
         .take(s.frequentCount)
@@ -600,10 +631,6 @@ private fun buildModel(
         if (frequent.isNotEmpty()) {
             add(OverlayItem.Header(FREQ_KEY))
             frequent.forEach { add(OverlayItem.App(it, FREQ_KEY)) }
-        }
-        if (favs.isNotEmpty()) {
-            add(OverlayItem.Header("★"))
-            favs.forEach { add(OverlayItem.App(it, "★")) }
         }
         STRIP.drop(1).forEach { key ->
             val group = groups[key] ?: return@forEach
@@ -628,7 +655,7 @@ private fun buildModel(
     // Slots without apps stay at -1: the list does not move for them.
     val slots = if (PRIVATE_KEY in sectionStart) STRIP + PRIVATE_KEY else STRIP
     val starts = IntArray(slots.size) { sectionStart[slots[it]] ?: -1 }
-    starts[0] = if (FREQ_KEY in sectionStart || "★" in sectionStart) 0 else -1 // top of the strip = top of everything (frequent apps and favorites)
+    starts[0] = if (FREQ_KEY in sectionStart) 0 else -1 // the ★ slot is the Frequent block at the top of the list
     return OverlayModel(items, sectionStart, slots, starts)
 }
 

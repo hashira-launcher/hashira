@@ -28,7 +28,8 @@ data class WeatherData(
     val minC: Double,
     val fetchedAt: Long,
     val lat: Double,
-    val lon: Double
+    val lon: Double,
+    val isDay: Boolean = true // from the same update as the temperature
 )
 
 /**
@@ -49,7 +50,8 @@ class WeatherRepository(context: Context) {
                 minC = prefs.getString("min", null)!!.toDouble(),
                 fetchedAt = at,
                 lat = prefs.getString("lat", null)!!.toDouble(),
-                lon = prefs.getString("lon", null)!!.toDouble()
+                lon = prefs.getString("lon", null)!!.toDouble(),
+                isDay = prefs.getInt("isDay", 1) == 1
             )
         }.getOrNull()
     }
@@ -75,7 +77,7 @@ class WeatherRepository(context: Context) {
         val lo = String.format(Locale.US, "%.2f", lon)
         val body = httpGet(
             "https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo" +
-                "&current=temperature_2m,weather_code" +
+                "&current=temperature_2m,weather_code,is_day" +
                 "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1"
         )
         val json = JSONObject(body)
@@ -88,7 +90,8 @@ class WeatherRepository(context: Context) {
             minC = daily.getJSONArray("temperature_2m_min").getDouble(0),
             fetchedAt = System.currentTimeMillis(),
             lat = la.toDouble(),
-            lon = lo.toDouble()
+            lon = lo.toDouble(),
+            isDay = cur.optInt("is_day", 1) == 1
         )
         prefs.edit {
             putString("temp", data.tempC.toString())
@@ -98,6 +101,7 @@ class WeatherRepository(context: Context) {
             putLong("fetchedAt", data.fetchedAt)
             putString("lat", data.lat.toString())
             putString("lon", data.lon.toString())
+            putInt("isDay", if (data.isDay) 1 else 0)
         }
         data
     }

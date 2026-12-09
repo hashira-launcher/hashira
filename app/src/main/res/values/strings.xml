@@ -53,6 +53,8 @@
     <string name="wx_clear">Clear</string>
     <string name="wx_mostly_clear">Mostly clear</string>
     <string name="wx_partly_cloudy">Partly cloudy</string>
+    <string name="wx_clear_night">Clear night</string>
+    <string name="wx_partly_cloudy_night">Partly cloudy night</string>
     <string name="wx_cloudy">Cloudy</string>
     <string name="wx_fog">Fog</string>
     <string name="wx_drizzle">Drizzle</string>
@@ -199,6 +201,7 @@
     <string name="edge_zone">Screen-edge strip: opens the list and scrubs the letters</string>
     <string name="scrub_reach">Finger travel to cover the whole list</string>
     <string name="touch_hint">Touch any empty spot with one finger and the list opens at once. Without lifting, slide up and down to move through the letters; lift and it stays open. It works anywhere except on your favorite icons. A long press on empty space does not open settings: use the ··· button, an app menu or the end of the A–Z list. With double tap to lock on, opening needs a very brief hold.</string>
+    <string name="icon_hit_extra">Extra touch area beside the icons</string>
     <string name="icon_tap_margin">Protected zone beside the icons</string>
     <string name="frequent_title">Frequent</string>
     <string name="frequent_show">Show frequent apps at the top</string>

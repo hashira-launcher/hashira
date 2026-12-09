@@ -34,6 +34,7 @@ data class LauncherSettings(
     val edgeMarginDp: Int = 36,
     val avoidGestureZone: Boolean = true,
     val iconTapMarginDp: Int = 56,                       // protected zone next to the icons: tapping there does not open the list
+    val iconHitExtraDp: Int = 24,                        // extra touch area of each icon toward the screen center (invisible)
     val uiOpacity: Float = 1f,
     val scrimAlpha: Float = 0f,
     val clock: HeaderItem = HeaderItem(false, 36, HPos.LEFT),
@@ -138,6 +139,7 @@ class SettingsRepository(context: Context) {
             edgeMarginDp = prefs.getInt("edgeMarginDp", d.edgeMarginDp).coerceIn(0, 120),
             avoidGestureZone = prefs.getBoolean("avoidGestureZone", d.avoidGestureZone),
             iconTapMarginDp = prefs.getInt("iconTapMarginDp", d.iconTapMarginDp).coerceIn(0, 120),
+            iconHitExtraDp = prefs.getInt("iconHitExtraDp", d.iconHitExtraDp).coerceIn(0, 96),
             uiOpacity = prefs.getFloat("uiOpacity", d.uiOpacity).coerceIn(0.3f, 1f),
             scrimAlpha = prefs.getFloat("scrimAlpha", d.scrimAlpha).coerceIn(0f, 0.9f),
             clock = readItem("clock", d.clock),
@@ -189,6 +191,7 @@ class SettingsRepository(context: Context) {
         putInt("edgeMarginDp", s.edgeMarginDp)
         putBoolean("avoidGestureZone", s.avoidGestureZone)
         putInt("iconTapMarginDp", s.iconTapMarginDp)
+        putInt("iconHitExtraDp", s.iconHitExtraDp)
         putFloat("uiOpacity", s.uiOpacity)
         putFloat("scrimAlpha", s.scrimAlpha)
         putItem("clock", s.clock)

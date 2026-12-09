@@ -52,6 +52,8 @@
     <string name="wx_clear">快晴</string>
     <string name="wx_mostly_clear">おおむね晴れ</string>
     <string name="wx_partly_cloudy">晴れ時々くもり</string>
+    <string name="wx_clear_night">晴れ（夜）</string>
+    <string name="wx_partly_cloudy_night">一部くもり（夜）</string>
     <string name="wx_cloudy">くもり</string>
     <string name="wx_fog">霧</string>
     <string name="wx_drizzle">霧雨</string>
@@ -198,6 +200,7 @@
     <string name="edge_zone">画面端のゾーン（リストを開く・文字を選ぶ）</string>
     <string name="scrub_reach">リスト全体に必要な指の移動量</string>
     <string name="touch_hint">空いている場所を指 1 本でタッチすると、すぐに一覧が開きます。指を離さずに上下へ動かすと文字を移動でき、離しても開いたままです。お気に入りのアイコン以外ならどこでも使えます。空きスペースの長押しでは設定は開きません。··· ボタン、アプリのメニュー、A–Z 一覧の末尾から開いてください。ダブルタップでロックがオンの場合は、ほんの少しだけ押し続ける必要があります。</string>
+    <string name="icon_hit_extra">アイコン横のタップ範囲を広げる</string>
     <string name="icon_tap_margin">アイコン横の保護ゾーン</string>
     <string name="frequent_title">よく使う</string>
     <string name="frequent_show">よく使うアプリを上部に表示</string>
