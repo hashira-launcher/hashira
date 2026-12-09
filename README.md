@@ -67,7 +67,7 @@ cd hashira
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Debug builds are noticeably slower than release builds, so use a release build for daily use.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Debug builds are noticeably slower than release builds, so use a release build for daily use. The debug build installs next to the release app as `com.hashira.launcher.debug`, so it never replaces it.
 
 ## Release build
 

@@ -67,7 +67,7 @@ cd hashira
 ./gradlew assembleDebug
 ```
 
-APK は `app/build/outputs/apk/debug/app-debug.apk` に出力されます。デバッグビルドはリリースビルドよりかなり遅いため、普段使いにはリリースビルドを使ってください。
+APK は `app/build/outputs/apk/debug/app-debug.apk` に出力されます。デバッグビルドはリリースビルドよりかなり遅いため、普段使いにはリリースビルドを使ってください。デバッグビルドは `com.hashira.launcher.debug` としてリリース版の隣にインストールされるため、リリース版を置き換えることはありません。
 
 ## リリースビルド
 

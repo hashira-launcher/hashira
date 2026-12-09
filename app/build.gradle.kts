@@ -47,6 +47,12 @@ android {
     }
 
     buildTypes {
+        // The debug build installs next to the real app (own package name, own settings), so testing it
+        // never replaces the installed release, whose signing key is different.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

@@ -67,7 +67,7 @@ cd hashira
 ./gradlew assembleDebug
 ```
 
-El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Las compilaciones debug son bastante más lentas que las release, así que usa una release para el uso diario.
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Las compilaciones debug son bastante más lentas que las release, así que usa una release para el uso diario. La compilación debug se instala al lado de la app release como `com.hashira.launcher.debug`, así que nunca la reemplaza.
 
 ## Compilación release
 
