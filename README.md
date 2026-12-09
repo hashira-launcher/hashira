@@ -128,7 +128,13 @@ sha256sum -c hashira-0.0.5.apk.sha256
 apksigner verify --print-certs hashira-0.0.5.apk
 ```
 
-Compare the certificate fingerprint with the one published by the maintainers.
+Official releases are signed with this certificate (SHA-256):
+
+```
+FF:77:86:BC:E0:D9:12:7A:63:FF:24:13:73:08:39:52:9C:CF:80:3C:F8:7D:17:02:B7:09:DD:BC:E7:3C:0F:F4
+```
+
+Builds signed with any other key cannot be installed over an official release (and the other way around), so install official releases only from this repository.
 
 ## Install
 

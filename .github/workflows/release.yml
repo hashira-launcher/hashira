@@ -49,6 +49,19 @@ jobs:
           HASHIRA_KEY_PASSWORD: ${{ secrets.HASHIRA_KEY_PASSWORD }}
         run: ./release.sh --no-tag
 
+      # Stops the release if the APK is signed with any key other than the official one
+      # (a different key would make Android refuse to update the installed app).
+      - name: Check the signing certificate
+        env:
+          EXPECTED_SHA256: ff7786bce0d9127a63ff2413730839529ccf803cf87d1702b709ddbce73c0ff4
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          actual=$("$apksigner" verify --print-certs "dist/hashira-${GITHUB_REF_NAME#v}.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "Unexpected signing certificate: $actual" >&2
+            exit 1
+          fi
+
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

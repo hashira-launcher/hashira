@@ -128,7 +128,13 @@ sha256sum -c hashira-0.0.5.apk.sha256
 apksigner verify --print-certs hashira-0.0.5.apk
 ```
 
-Compara la huella del certificado con la publicada por los mantenedores.
+Los releases oficiales están firmados con este certificado (SHA-256):
+
+```
+FF:77:86:BC:E0:D9:12:7A:63:FF:24:13:73:08:39:52:9C:CF:80:3C:F8:7D:17:02:B7:09:DD:BC:E7:3C:0F:F4
+```
+
+Una compilación firmada con otra clave no se puede instalar encima de un release oficial (ni al revés), así que instala los releases oficiales solo desde este repositorio.
 
 ## Instalar
 
