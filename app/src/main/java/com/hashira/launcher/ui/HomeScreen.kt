@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
@@ -116,6 +117,17 @@ fun HomeScreen(vm: LauncherViewModel) {
     val wallpaper by vm.wallpaper.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val homeTick by vm.homeTick.collectAsStateWithLifecycle()
+    val addons by vm.addons.collectAsStateWithLifecycle()
+    // Where the add-on indicators are (a touch on them must not open the list) and which one shows its details
+    val addonBounds = remember { mutableStateMapOf<String, Rect>() }
+    var addonDetail by remember { mutableStateOf<String?>(null) }
+    val reportAddonBounds: AddonBoundsReporter = { key, rect ->
+        if (rect == null) {
+            addonBounds.remove(key)
+        } else {
+            addonBounds[key] = rect
+        }
+    }
 
     var overlayOpen by remember { mutableStateOf(false) }
     var holdY by remember { mutableStateOf<Float?>(null) }
@@ -200,7 +212,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                             moveTriggers = trigger != AllAppsTrigger.HOLD,
                             edgeZonePx = s.edgeZoneDp.dp.toPx(),
                             atStart = iconsAtStart,
-                            isExcluded = { p -> isOverIcons(p, listBounds, listState, currentSettings, density) },
+                            isExcluded = { p ->
+                                isOverIcons(p, listBounds, listState, currentSettings, density) ||
+                                    addonBounds.values.any { it.contains(p) }
+                            },
                             onTriggered = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 overlayOpen = true
@@ -224,6 +239,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 horizontalAlignment = horizontal
             ) {
                 HeaderBlock(s, weather, vm) { vm.openSettings() }
+                AddonTopRows(addons, s.addonDisplay, vm, { addonDetail = it }, reportAddonBounds)
                 Spacer(Modifier.height(20.dp))
                 AppColumn(
                     modifier = Modifier
@@ -236,7 +252,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                     listState = listState
                 )
             }
+            AddonOverlay(addons, s.addonDisplay, insets, s.edgeMarginDp.dp, vm, { addonDetail = it }, reportAddonBounds)
         }
+
+        addonDetail?.let { id -> AddonDetailDialog(id, vm) { addonDetail = null } }
 
         if (overlayOpen) {
             AllAppsOverlay(

@@ -15,6 +15,7 @@ enum class WallpaperMode { DARK, SYSTEM, IMAGE }
 enum class VerticalAlign { TOP, CENTER, BOTTOM }
 enum class HPos { LEFT, CENTER, RIGHT }
 enum class AllAppsTrigger { OFF, TOUCH, HOLD }
+enum class AddonDisplay { HEADER, DOTS, BOTH }
 enum class WeatherSource { CITY, DEVICE }
 enum class HapticLevel { OFF, LIGHT, MEDIUM, STRONG }
 enum class AppLanguage(val tag: String) { EN("en"), ES("es"), JA("ja") }
@@ -59,6 +60,7 @@ data class LauncherSettings(
     val scrubReachPct: Int = 100,                        // % of the strip height the finger travels to cover the whole list (less = more sensitive)
     val scrubNatural: Boolean = false,                   // scrubbing the list with the finger: false = like an index (reversed), true = the list follows the finger
     val hapticLevel: HapticLevel = HapticLevel.LIGHT,
+    val addonDisplay: AddonDisplay = AddonDisplay.HEADER, // where add-on indicators appear on the home screen
     val showSettingsDots: Boolean = true,
     val showPrivateSpace: Boolean = true,
     val showFrequent: Boolean = true,
@@ -164,6 +166,7 @@ class SettingsRepository(context: Context) {
             edgeZoneDp = prefs.getInt("edgeZoneDp", d.edgeZoneDp).coerceIn(0, 120),
             scrubReachPct = prefs.getInt("scrubReachPct", d.scrubReachPct).coerceIn(40, 100),
             hapticLevel = enumOr(prefs.getString("hapticLevel", null), d.hapticLevel),
+            addonDisplay = enumOr(prefs.getString("addonDisplay", null), d.addonDisplay),
             showSettingsDots = prefs.getBoolean("showSettingsDots", d.showSettingsDots),
             showPrivateSpace = prefs.getBoolean("showPrivateSpace", d.showPrivateSpace),
             showFrequent = prefs.getBoolean("showFrequent", d.showFrequent),
@@ -216,6 +219,7 @@ class SettingsRepository(context: Context) {
         putInt("edgeZoneDp", s.edgeZoneDp)
         putInt("scrubReachPct", s.scrubReachPct)
         putString("hapticLevel", s.hapticLevel.name)
+        putString("addonDisplay", s.addonDisplay.name)
         putBoolean("showSettingsDots", s.showSettingsDots)
         putBoolean("showPrivateSpace", s.showPrivateSpace)
         putBoolean("showFrequent", s.showFrequent)

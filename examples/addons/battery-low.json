@@ -1,0 +1,11 @@
+{
+  "name": "Battery",
+  "every_minutes": 5,
+  "source": { "type": "battery" },
+  "show": {
+    "label": "Battery",
+    "text_field": "level",
+    "ok_when": { "field": "level", "gt": 20 }
+  },
+  "notify": { "when": "bad", "text": "The battery is below 20%" }
+}

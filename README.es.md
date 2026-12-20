@@ -6,7 +6,7 @@
 
 [English](README.md) · **Español** · [日本語](README.ja.md)
 
-Un launcher de Android minimalista hecho para GrapheneOS. Kotlin y Jetpack Compose, sin analítica ni servicios de Google. Versión 0.0.5.
+Un launcher de Android minimalista hecho para GrapheneOS. Kotlin y Jetpack Compose, sin analítica ni servicios de Google. Versión 0.0.7.
 
 ## Capturas de pantalla
 
@@ -24,6 +24,7 @@ Los iconos de las capturas son de [Arcticons](https://github.com/Arcticons-Team/
 - Icon packs (`appfilter.xml` de ADW, Nova y Apex), apps ocultas protegidas con huella o PIN
 - Compatible con Espacio privado y perfil de trabajo
 - Pronóstico del clima opcional (Open-Meteo), puntos de notificación y doble toque para bloquear la pantalla
+- Complementos: pequeños archivos JSON, fáciles de escribir, que muestran un indicador o un valor: si tu VPN está activa, si tu sitio o servidor responde, el precio del Bitcoin ([guía](docs/addons.es.md))
 - Interfaz en inglés, español y japonés
 
 Requiere Android 13 o superior (minSdk 33).
@@ -113,19 +114,19 @@ export HASHIRA_KEY_PASSWORD=...
 Revisa tu configuración, compila el APK firmado, verifica la firma, genera un checksum y crea una etiqueta git local. La versión sale de `hashira.versionName` en `gradle.properties`.
 
 ```
-dist/hashira-0.0.5.apk
-dist/hashira-0.0.5.apk.sha256
+dist/hashira-0.0.7.apk
+dist/hashira-0.0.7.apk.sha256
 ```
 
-Usa `./release.sh --no-tag` para omitir la etiqueta git. Sube la etiqueta con `git push origin v0.0.5` y adjunta los dos archivos a un release de GitHub.
+Usa `./release.sh --no-tag` para omitir la etiqueta git. Sube la etiqueta con `git push origin v0.0.7` y adjunta los dos archivos a un release de GitHub.
 
 Sin configuración de firma, `./gradlew assembleRelease` funciona igual pero produce un APK sin firmar que Android no instalará.
 
 ### Verificar un release descargado
 
 ```sh
-sha256sum -c hashira-0.0.5.apk.sha256
-apksigner verify --print-certs hashira-0.0.5.apk
+sha256sum -c hashira-0.0.7.apk.sha256
+apksigner verify --print-certs hashira-0.0.7.apk
 ```
 
 Los releases oficiales están firmados con este certificado (SHA-256):
@@ -139,7 +140,7 @@ Una compilación firmada con otra clave no se puede instalar encima de un releas
 ## Instalar
 
 ```sh
-adb install -r dist/hashira-0.0.5.apk
+adb install -r dist/hashira-0.0.7.apk
 ```
 
 O copia el APK al teléfono y ábrelo desde un gestor de archivos. Después elige hashira como app de inicio: Ajustes → Apps → Apps predeterminadas → App de inicio.
@@ -150,10 +151,13 @@ Las actualizaciones deben estar firmadas con la misma clave que la versión inst
 
 | Permiso | Para qué se usa |
 | --- | --- |
-| `INTERNET` | Pronóstico del clima de Open-Meteo, solo si lo activas. Puedes revocarlo en los ajustes de Android y el launcher sigue funcionando. |
+| `INTERNET` | Pronóstico del clima de Open-Meteo, solo si lo activas, y los sitios que declaren los complementos que apruebes. Puedes revocarlo en los ajustes de Android y el launcher sigue funcionando. |
 | `ACCESS_COARSE_LOCATION` | Ubicación aproximada para el clima, se pide solo si eliges "Ubicación del teléfono". |
 | `ACCESS_HIDDEN_PROFILES` | Mostrar el Espacio privado (Android 15+), solo cuando hashira es el launcher predeterminado. |
 | `USE_BIOMETRIC` | Huella o PIN para abrir la lista de apps ocultas. |
+| `ACCESS_NETWORK_STATE` | Complementos que comprueban si hay Wi-Fi, datos móviles o una VPN activa. |
+| `POST_NOTIFICATIONS` | Solo cuando un complemento que apruebas pide avisarte; se solicita en ese momento. |
+| `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` | Opcional: permite que el toque de un complemento le pida a Tasker ejecutar una tarea. Quítalo del manifiesto si no usas Tasker. |
 
 Dos componentes opcionales necesitan tu aprobación extra en los ajustes de Android: un administrador de dispositivo que solo puede bloquear la pantalla (doble toque para bloquear; Android impide desinstalar la app mientras está activo) y el acceso a notificaciones para los puntos de notificación (solo nombres de paquete, nunca el contenido).
 

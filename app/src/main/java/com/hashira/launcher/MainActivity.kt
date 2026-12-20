@@ -58,6 +58,13 @@ class MainActivity : ComponentActivity() {
                         Toast.makeText(this@MainActivity, text, Toast.LENGTH_SHORT).show()
                     }
                 }
+                // While the launcher is visible, add-ons are checked when their own interval has passed
+                launch {
+                    while (true) {
+                        vm.refreshAddons()
+                        delay(60_000L)
+                    }
+                }
                 // While the launcher is visible, weather refreshes at the chosen interval
                 launch {
                     while (true) {

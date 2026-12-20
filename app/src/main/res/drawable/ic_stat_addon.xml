@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- hashira logo, simplified for the status bar -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M5.5 6h5a1 1 0 0 1 0 2h-5a1 1 0 0 1 0-2zM5.5 11h3a1 1 0 0 1 0 2h-3a1 1 0 0 1 0-2zM5.5 16h5a1 1 0 0 1 0 2h-5a1 1 0 0 1 0-2zM12 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM16.5 4.5a1 1 0 0 1 1 1v13a1 1 0 0 1-2 0v-13a1 1 0 0 1 1-1z" />
+</vector>

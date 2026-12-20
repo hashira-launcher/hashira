@@ -266,6 +266,9 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 )
             }
 
+            Section(R.string.sec_addons)
+            AddonSettings(vm, s)
+
             Section(R.string.sec_backup)
             TextButton(onClick = { exportFile.launch("hashira-settings.json") }) { Text(stringResource(R.string.backup_export)) }
             TextButton(onClick = { importFile.launch(arrayOf("application/json", "text/plain", "*/*")) }) {

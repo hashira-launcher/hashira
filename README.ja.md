@@ -6,7 +6,7 @@
 
 [English](README.md) · [Español](README.es.md) · **日本語**
 
-GrapheneOS 向けに作られた、ミニマルな Android ランチャーです。Kotlin と Jetpack Compose で作られており、解析ツールも Google サービスも使いません。バージョン 0.0.5。
+GrapheneOS 向けに作られた、ミニマルな Android ランチャーです。Kotlin と Jetpack Compose で作られており、解析ツールも Google サービスも使いません。バージョン 0.0.7。
 
 ## スクリーンショット
 
@@ -24,6 +24,7 @@ GrapheneOS 向けに作られた、ミニマルな Android ランチャーです
 - アイコンパック（ADW、Nova、Apex の `appfilter.xml`）、指紋または PIN で保護できる非表示アプリ
 - プライベートスペースと仕事用プロファイルに対応
 - 任意で使える天気予報（Open-Meteo）、通知ドット、ダブルタップによる画面ロック
+- アドオン：インジケーターや値を表示する、書きやすい小さな JSON ファイル。VPN が有効か、サイトやサーバーが動いているか、ビットコインの価格などを表示できます（[ガイド](docs/addons.ja.md)）
 - 英語、スペイン語、日本語の UI
 
 Android 13 以降が必要です（minSdk 33）。
@@ -113,19 +114,19 @@ export HASHIRA_KEY_PASSWORD=...
 設定を確認し、署名済み APK をビルドして署名を検証し、チェックサムを作成して、ローカルの git タグを作ります。バージョンは `gradle.properties` の `hashira.versionName` から取得されます。
 
 ```
-dist/hashira-0.0.5.apk
-dist/hashira-0.0.5.apk.sha256
+dist/hashira-0.0.7.apk
+dist/hashira-0.0.7.apk.sha256
 ```
 
-git タグを作らない場合は `./release.sh --no-tag` を使います。タグは `git push origin v0.0.5` で送信し、2 つのファイルを GitHub のリリースに添付してください。
+git タグを作らない場合は `./release.sh --no-tag` を使います。タグは `git push origin v0.0.7` で送信し、2 つのファイルを GitHub のリリースに添付してください。
 
 署名設定がなくても `./gradlew assembleRelease` は動作しますが、未署名の APK が作られ、Android にはインストールできません。
 
 ### ダウンロードしたリリースを検証する
 
 ```sh
-sha256sum -c hashira-0.0.5.apk.sha256
-apksigner verify --print-certs hashira-0.0.5.apk
+sha256sum -c hashira-0.0.7.apk.sha256
+apksigner verify --print-certs hashira-0.0.7.apk
 ```
 
 公式リリースは次の証明書（SHA-256）で署名されています。
@@ -139,7 +140,7 @@ FF:77:86:BC:E0:D9:12:7A:63:FF:24:13:73:08:39:52:9C:CF:80:3C:F8:7D:17:02:B7:09:DD
 ## インストール
 
 ```sh
-adb install -r dist/hashira-0.0.5.apk
+adb install -r dist/hashira-0.0.7.apk
 ```
 
 または、APK を端末にコピーしてファイルマネージャーから開きます。その後、設定 → アプリ → デフォルトのアプリ → ホームアプリ で hashira を選択します。
@@ -150,10 +151,13 @@ adb install -r dist/hashira-0.0.5.apk
 
 | 権限 | 用途 |
 | --- | --- |
-| `INTERNET` | Open-Meteo からの天気予報取得（有効にした場合のみ）。Android の設定で取り消してもランチャーは動作します。 |
+| `INTERNET` | Open-Meteo からの天気予報取得（有効にした場合のみ）と、承認したアドオンが宣言したサイトへの接続。Android の設定で取り消してもランチャーは動作します。 |
 | `ACCESS_COARSE_LOCATION` | 天気のための大まかな位置情報。「端末の位置情報」を選んだ場合のみ要求されます。 |
 | `ACCESS_HIDDEN_PROFILES` | プライベートスペースの表示（Android 15 以降）。hashira が既定のランチャーのときのみ使用されます。 |
 | `USE_BIOMETRIC` | 非表示アプリ一覧を開くための指紋または PIN。 |
+| `ACCESS_NETWORK_STATE` | Wi-Fi、モバイルデータ、VPN が有効かどうかを確認するアドオン用。 |
+| `POST_NOTIFICATIONS` | 承認したアドオンが通知を求めた場合のみ。そのときに許可を求めます。 |
+| `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` | 任意：アドオンのタップで Tasker にタスクの実行を依頼できるようにします。Tasker を使わない場合はマニフェストから削除してください。 |
 
 任意の 2 つのコンポーネントには、Android の設定で追加の許可が必要です。画面ロックだけができるデバイス管理者（ダブルタップでロック。有効な間は Android がアンインストールを妨げます）と、通知ドット用の通知アクセス（パッケージ名のみで、内容は読み取りません）です。
 

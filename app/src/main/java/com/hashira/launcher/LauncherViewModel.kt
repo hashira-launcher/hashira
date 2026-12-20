@@ -21,6 +21,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hashira.launcher.addons.Addon
+import com.hashira.launcher.addons.AddonPlace
+import com.hashira.launcher.addons.AddonRepository
+import com.hashira.launcher.addons.AddonScheduler
+import com.hashira.launcher.addons.MAX_ADDON_BYTES
+import com.hashira.launcher.addons.displayText
+import com.hashira.launcher.addons.endpoints
+import com.hashira.launcher.addons.minEveryMinutes
+import com.hashira.launcher.addons.parseAddon
 import com.hashira.launcher.data.AppEntry
 import com.hashira.launcher.data.AppRepository
 import com.hashira.launcher.data.LauncherSettings
@@ -51,6 +60,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
@@ -70,6 +81,35 @@ enum class GeoStatus { NO_RESULTS, FAILED }
 
 /** Short message to show as a Toast; the text is resolved by the Activity (with the active language). */
 data class UiMessage(@StringRes val res: Int, val arg: String? = null)
+
+/** Everything the home screen and the settings need to draw and manage one add-on. */
+data class AddonView(
+    val id: String,
+    val name: String,
+    val label: String,
+    val icon: String?,
+    val style: String, // "dot", "icon" or "both"
+    val text: String?, // the value, already formatted
+    val color: Int,
+    val ok: Boolean?,
+    val neutral: Boolean,
+    val tappable: Boolean,
+    val everyMinutes: Int,
+    val minEvery: Int,
+    val paused: Boolean,
+    val place: AddonPlace,
+    val x: Float,
+    val y: Float,
+    val updatedAt: Long,
+    val error: String?,
+    val data: List<String>,
+    val connectsTo: List<String> // where it connects, shown before it is approved and in the details
+)
+
+/** An add-on file that was read and validated, waiting for the user to approve it. */
+data class PendingAddon(val addon: Addon, val text: String)
+
+private val UNKNOWN_COLOR = 0xFF9E9E9E.toInt()
 
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val settingsRepo = SettingsRepository(app)
@@ -120,6 +160,16 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _weatherDetail = MutableStateFlow<String?>(null)
     val weatherDetail: StateFlow<String?> = _weatherDetail.asStateFlow()
+
+    // ---- add-ons (declared before the init block, which uses them) ----
+    private val addonRepo = AddonRepository(app)
+    private var installedAddons: List<Addon> = emptyList()
+    private var addonWorkNeeded: Boolean? = null // the background check is only (re)scheduled when this changes
+    private val addonLock = Mutex()
+    private val _addons = MutableStateFlow<List<AddonView>>(emptyList())
+    val addons: StateFlow<List<AddonView>> = _addons.asStateFlow()
+    private val _pendingAddon = MutableStateFlow<PendingAddon?>(null)
+    val pendingAddon: StateFlow<PendingAddon?> = _pendingAddon.asStateFlow()
 
     private val _geoResults = MutableStateFlow<List<GeoResult>>(emptyList())
     val geoResults: StateFlow<List<GeoResult>> = _geoResults.asStateFlow()
@@ -177,6 +227,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         )
         applyWeatherSchedule()
         refreshWeather()
+        viewModelScope.launch(Dispatchers.IO) { reloadAddons() }
+        refreshAddons()
         // If the pack, the overrides or the size change, the icon cache is warmed again.
         viewModelScope.launch {
             settings.map { Triple(it.iconPack, it.iconSizeDp, it.iconOverrides) }
@@ -460,6 +512,154 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
         File(getApplication<Application>().filesDir, WALLPAPER_FILE).writeBytes(bytes)
         _wallpaper.value = bmp.asImageBitmap()
+    }
+
+    // ---- add-ons ----
+    /** Reads the installed add-ons and their last results (file access: call it off the main thread). */
+    private fun reloadAddons() {
+        installedAddons = addonRepo.list()
+        val locale = java.util.Locale.getDefault()
+        _addons.value = installedAddons.map { a ->
+            val state = addonRepo.state(a.id)
+            val ok = state?.ok
+            AddonView(
+                id = a.id,
+                name = a.name,
+                label = a.label,
+                icon = a.icon,
+                style = a.style,
+                text = a.displayText(state?.text, state?.trend ?: 0, locale),
+                color = when {
+                    state == null || ok == null -> UNKNOWN_COLOR
+                    state.neutral -> a.neutralColor
+                    ok -> a.okColor
+                    else -> a.badColor
+                },
+                ok = ok,
+                neutral = state?.neutral ?: false,
+                tappable = a.onTap != null,
+                everyMinutes = addonRepo.everyMinutes(a),
+                minEvery = minEveryMinutes(a.source),
+                paused = addonRepo.isPaused(a.id),
+                place = addonRepo.place(a.id),
+                x = addonRepo.placeX(a.id),
+                y = addonRepo.placeY(a.id),
+                updatedAt = state?.at ?: 0L,
+                error = state?.error,
+                data = state?.data ?: emptyList(),
+                connectsTo = a.endpoints()
+            )
+        }
+        val needed = installedAddons.any { it.notify != null && !addonRepo.isPaused(it.id) }
+        if (needed != addonWorkNeeded) {
+            addonWorkNeeded = needed
+            AddonScheduler.apply(getApplication<Application>(), needed)
+        }
+    }
+
+    /** Checks the add-ons whose own interval has passed (or all of them with [force]). Paused ones are skipped. */
+    fun refreshAddons(force: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addonLock.withLock {
+                val now = System.currentTimeMillis()
+                for (a in addonRepo.list()) {
+                    if (addonRepo.isPaused(a.id)) continue
+                    val state = addonRepo.state(a.id)
+                    if (force || state == null || now - state.at >= addonRepo.everyMinutes(a) * 60_000L) addonRepo.run(a)
+                }
+                reloadAddons()
+            }
+        }
+    }
+
+    /** Checks one add-on right now. */
+    fun checkAddonNow(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addonLock.withLock {
+                installedAddons.firstOrNull { it.id == id }?.let { addonRepo.run(it) }
+                reloadAddons()
+            }
+        }
+    }
+
+    /** Changes one add-on setting off the main thread and refreshes what is shown. */
+    private fun changeAddon(change: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            change()
+            reloadAddons()
+        }
+    }
+
+    fun setAddonEvery(id: String, minutes: Int) = changeAddon {
+        installedAddons.firstOrNull { it.id == id }?.let { addonRepo.setEvery(it, minutes) }
+    }
+
+    fun setAddonPaused(id: String, paused: Boolean) = changeAddon { addonRepo.setPaused(id, paused) }
+
+    /** Moves an add-on's indicator; the position (x, y as fractions of the screen) only matters for FREE and is kept if omitted. */
+    fun setAddonPlace(id: String, place: AddonPlace, x: Float? = null, y: Float? = null) = changeAddon {
+        addonRepo.setPlace(id, place, x ?: addonRepo.placeX(id), y ?: addonRepo.placeY(id))
+    }
+
+    /** Runs the tap action of an add-on; without one, it just says its current status. */
+    fun addonTap(id: String) {
+        val addon = installedAddons.firstOrNull { it.id == id } ?: return
+        val action = addon.onTap
+        if (action != null) {
+            addonRepo.perform(action)
+            return
+        }
+        val view = _addons.value.firstOrNull { it.id == id } ?: return
+        val status = getApplication<Application>().getString(
+            when (view.ok) {
+                true -> R.string.addon_ok
+                false -> R.string.addon_bad
+                null -> R.string.addon_unknown
+            }
+        )
+        toast(R.string.addon_status, "${addon.name}: $status" + (view.text?.let { " ($it)" } ?: ""))
+    }
+
+    /** Reads and validates an add-on file; the user must approve it before it is installed. */
+    fun prepareAddon(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val text = runCatching {
+                getApplication<Application>().contentResolver.openInputStream(uri)!!.use {
+                    String(it.readNBytes(MAX_ADDON_BYTES + 1), Charsets.UTF_8)
+                }
+            }.getOrNull()
+            if (text == null) toast(R.string.addon_invalid, "?") else prepareAddonText(text)
+        }
+    }
+
+    /** Validates add-on text (from a file or pasted); the user must approve it before it is installed. Returns the problem, if any. */
+    fun prepareAddonText(text: String): String? =
+        try {
+            _pendingAddon.value = PendingAddon(parseAddon(text), text)
+            null
+        } catch (e: IllegalArgumentException) {
+            e.message ?: "?"
+        }
+
+    fun confirmAddon() {
+        val pending = _pendingAddon.value ?: return
+        _pendingAddon.value = null
+        viewModelScope.launch(Dispatchers.IO) {
+            addonRepo.install(pending.addon, pending.text)
+            reloadAddons()
+            refreshAddons(force = true)
+        }
+    }
+
+    fun cancelAddon() {
+        _pendingAddon.value = null
+    }
+
+    fun removeAddon(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addonRepo.remove(id)
+            reloadAddons()
+        }
     }
 
     // ---- weather ----
