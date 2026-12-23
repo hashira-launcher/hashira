@@ -1,0 +1,25 @@
+{
+  "name": "Storage",
+  "description": "Shows the free storage and notifies when less than 15% is left.",
+  "every_minutes": 30,
+  "source": {
+    "type": "storage"
+  },
+  "show": {
+    "label": "Storage",
+    "icon": "💾",
+    "style": "both",
+    "text_field": "free_percent",
+    "format": {
+      "suffix": "% free"
+    },
+    "ok_when": {
+      "field": "free_percent",
+      "gt": 15
+    }
+  },
+  "notify": {
+    "when": "bad",
+    "text": "The storage is almost full"
+  }
+}

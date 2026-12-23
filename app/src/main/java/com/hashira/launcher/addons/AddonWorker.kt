@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 class AddonWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repo = AddonRepository(applicationContext)
-        repo.list().filter { it.notify != null && !repo.isPaused(it.id) }.forEach { repo.run(it) }
+        repo.list().filter { it.notify != null && !repo.isPaused(it.id) }.forEach { repo.run(it, foreground = false) }
         return Result.success()
     }
 }

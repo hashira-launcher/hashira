@@ -1,10 +1,19 @@
 {
   "name": "VPN active",
+  "description": "Green when any VPN is active. It uses no internet.",
   "every_minutes": 1,
-  "source": { "type": "network" },
+  "source": {
+    "type": "network"
+  },
   "show": {
     "label": "VPN",
-    "ok_when": { "field": "vpn", "equals": true }
+    "ok_when": {
+      "field": "vpn",
+      "equals": true
+    }
   },
-  "on_tap": { "type": "open_settings", "panel": "vpn" }
+  "on_tap": {
+    "type": "open_settings",
+    "panel": "vpn"
+  }
 }

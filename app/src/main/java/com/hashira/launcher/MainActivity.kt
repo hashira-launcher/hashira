@@ -60,9 +60,10 @@ class MainActivity : ComponentActivity() {
                 }
                 // While the launcher is visible, add-ons are checked when their own interval has passed
                 launch {
+                    vm.refreshAddons(includeAuto = true)
                     while (true) {
-                        vm.refreshAddons()
                         delay(60_000L)
+                        vm.refreshAddons()
                     }
                 }
                 // While the launcher is visible, weather refreshes at the chosen interval

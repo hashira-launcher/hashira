@@ -11,14 +11,18 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
+import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.hashira.launcher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -26,6 +30,8 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
+import java.util.Calendar
+import kotlin.math.roundToInt
 
 /**
  * Last result of an add-on. [ok] is null when it could not be checked (no network, bad answer...).
@@ -44,6 +50,9 @@ data class AddonState(
 
 /** Where an add-on indicator is drawn. DEFAULT follows the global setting; FREE is placed by dragging it. */
 enum class AddonPlace { DEFAULT, TOP_LEFT, TOP_CENTER, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT, FREE }
+
+/** A ready-made add-on bundled with the app (an asset), shown in the recipe list. */
+data class AddonRecipe(val name: String, val description: String?, val text: String)
 
 private const val MAX_RESPONSE = 64 * 1024
 private const val CHANNEL = "hashira_addons"
@@ -66,6 +75,43 @@ class AddonRepository(private val context: Context) {
         dir.mkdirs()
         File(dir, "${addon.id}.json").writeText(text)
     }
+
+    /** The file of an installed add-on, as the user approved it. */
+    fun rawText(id: String): String? = if (ID_RE.matches(id)) File(dir, "$id.json").takeIf { it.isFile }?.readText() else null
+
+    /** Add-ons for the backup: the file plus the user's own choices (only the ones that were set). */
+    fun exportAll(): JSONArray {
+        val out = JSONArray()
+        for (addon in list()) {
+            val text = rawText(addon.id) ?: continue
+            val choices = JSONObject()
+            if (prefs.contains("${addon.id}.every")) choices.put("every", everyMinutes(addon))
+            if (prefs.contains("${addon.id}.paused")) choices.put("paused", isPaused(addon.id))
+            if (prefs.contains("${addon.id}.place")) {
+                choices.put("place", place(addon.id).name).put("x", placeX(addon.id).toDouble()).put("y", placeY(addon.id).toDouble())
+            }
+            out.put(JSONObject().put("text", text).put("choices", choices))
+        }
+        return out
+    }
+
+    /** Applies the choices saved in a backup to an add-on that the user has just approved. */
+    fun applyChoices(addon: Addon, choices: JSONObject) {
+        if (choices.has("every")) setEvery(addon, choices.optInt("every", addon.everyMinutes))
+        if (choices.has("paused")) setPaused(addon.id, choices.optBoolean("paused", false))
+        val place = runCatching { AddonPlace.valueOf(choices.optString("place")) }.getOrNull()
+        if (place != null) setPlace(addon.id, place, choices.optDouble("x", 0.1).toFloat(), choices.optDouble("y", 0.3).toFloat())
+    }
+
+    /** The ready-made add-ons that come with the app. */
+    fun recipes(): List<AddonRecipe> =
+        (context.assets.list("addons") ?: emptyArray()).filter { it.endsWith(".json") }.sorted().mapNotNull { file ->
+            runCatching {
+                val text = context.assets.open("addons/$file").use { String(it.readBytes(), Charsets.UTF_8) }
+                val addon = parseAddon(text)
+                AddonRecipe(addon.name, addon.description, text)
+            }.getOrNull()
+        }
 
     fun remove(id: String) {
         if (!ID_RE.matches(id)) return
@@ -115,8 +161,11 @@ class AddonRepository(private val context: Context) {
         )
     }
 
-    /** Reads the source, decides ok or not ok, stores the result and, if asked by the add-on, notifies about a change. */
-    suspend fun run(addon: Addon): AddonState = withContext(Dispatchers.IO) {
+    /**
+     * Reads the source, decides ok or not ok, stores the result and, if the add-on asks for it, notifies about a change
+     * or runs its automatic action. [foreground] tells whether the launcher is on screen.
+     */
+    suspend fun run(addon: Addon, foreground: Boolean): AddonState = withContext(Dispatchers.IO) {
         val previous = state(addon.id)
         var error: String? = null
         val fields: JSONObject? = try {
@@ -161,6 +210,7 @@ class AddonRepository(private val context: Context) {
             putLong("${addon.id}.at", now)
         }
         notifyIfNeeded(addon, previous?.ok, ok)
+        automate(addon, previous?.ok, ok, foreground)
         state(addon.id)!!
     }
 
@@ -179,6 +229,10 @@ class AddonRepository(private val context: Context) {
         }
         AddonSource.Network -> networkFields()
         AddonSource.Battery -> batteryFields()
+        AddonSource.Storage -> storageFields()
+        AddonSource.Dnd -> dndFields()
+        AddonSource.Time -> timeFields()
+        AddonSource.Audio -> audioFields()
     }
 
     /** Without any network the phone itself is offline: that is "unknown", not a problem of the site or the server. */
@@ -259,6 +313,71 @@ class AddonRepository(private val context: Context) {
             .put("charging", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
     }
 
+    private fun storageFields(): JSONObject {
+        val stat = StatFs(Environment.getDataDirectory().path)
+        val total = stat.totalBytes
+        val free = stat.availableBytes
+        return JSONObject()
+            .put("free_percent", if (total > 0) (free * 100 / total).toInt() else -1)
+            .put("free_gb", Math.round(free / 1e8) / 10.0)
+            .put("total_gb", Math.round(total / 1e8) / 10.0)
+    }
+
+    private fun dndFields(): JSONObject {
+        val filter = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter
+        val mode = when (filter) {
+            NotificationManager.INTERRUPTION_FILTER_ALL -> "all"
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "priority"
+            NotificationManager.INTERRUPTION_FILTER_NONE -> "none"
+            NotificationManager.INTERRUPTION_FILTER_ALARMS -> "alarms"
+            else -> "unknown"
+        }
+        return JSONObject().put("on", mode != "all" && mode != "unknown").put("mode", mode)
+    }
+
+    private fun timeFields(): JSONObject {
+        val now = Calendar.getInstance()
+        // Calendar counts Sunday as 1; here Monday is 1 and Sunday is 7
+        val weekday = (now.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1
+        return JSONObject()
+            .put("hour", now.get(Calendar.HOUR_OF_DAY))
+            .put("minute", now.get(Calendar.MINUTE))
+            .put("weekday", weekday)
+            .put("weekend", weekday >= 6)
+    }
+
+    private fun audioFields(): JSONObject {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        return JSONObject()
+            .put("playing", audio.isMusicActive)
+            .put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max)
+            .put(
+                "ringer",
+                when (audio.ringerMode) {
+                    AudioManager.RINGER_MODE_NORMAL -> "normal"
+                    AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+                    else -> "silent"
+                }
+            )
+    }
+
+    /** Runs the add-on's automatic action when the state matches its `when`. The first check never triggers a change. */
+    private fun automate(addon: Addon, before: Boolean?, after: Boolean?, foreground: Boolean) {
+        val auto = addon.auto ?: return
+        if (after == null) return
+        val changed = before != null && before != after
+        val fire = when (auto.on) {
+            "bad" -> changed && !after
+            "ok" -> changed && after
+            "change" -> changed
+            "while_bad" -> !after
+            "while_ok" -> after
+            else -> false
+        }
+        if (fire) perform(auto.action, foreground)
+    }
+
     private fun notifyIfNeeded(addon: Addon, before: Boolean?, after: Boolean?) {
         val notify = addon.notify ?: return
         if (before == null || after == null || before == after) return
@@ -285,8 +404,13 @@ class AddonRepository(private val context: Context) {
         manager.notify(addon.id.hashCode(), builder.build())
     }
 
-    /** Runs the tap action of an add-on. Nothing else is ever executed. */
-    fun perform(action: AddonAction) {
+    /**
+     * Runs an action of an add-on (a tap or an automatic one). Nothing else is ever executed.
+     * Actions that open screens or apps only run while the launcher is on screen ([foreground]).
+     */
+    fun perform(action: AddonAction, foreground: Boolean = true) {
+        val opensScreen = action is AddonAction.OpenApp || action is AddonAction.OpenUrl || action is AddonAction.OpenSettings
+        if (opensScreen && !foreground) return
         val intent: Intent = when (action) {
             is AddonAction.OpenApp -> context.packageManager.getLaunchIntentForPackage(action.pkg) ?: return
             is AddonAction.OpenUrl -> Intent(Intent.ACTION_VIEW, Uri.parse(action.url))
@@ -299,6 +423,12 @@ class AddonRepository(private val context: Context) {
                     else -> Settings.ACTION_BLUETOOTH_SETTINGS
                 }
             )
+            is AddonAction.SetVolume -> {
+                val audio = context.getSystemService(AudioManager::class.java)
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, (action.percent * max / 100f).roundToInt().coerceIn(0, max), 0)
+                return
+            }
             is AddonAction.Broadcast -> {
                 // Always addressed to one package, never to every app
                 val broadcast = Intent(action.action).setPackage(action.pkg)

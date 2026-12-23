@@ -79,4 +79,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.work.runtime.ktx)
+
+    // The add-on validator is tested on the computer; org.json is a stub inside Android's own jar, so the real one is needed here
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

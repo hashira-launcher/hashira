@@ -251,4 +251,15 @@
     <string name="addon_data_title">Valores que lee (usa estos nombres en el JSON)</string>
     <string name="addon_check_now">Comprobar ahora</string>
     <string name="addon_close">Cerrar</string>
+    <string name="addon_recipes">Ver complementos ya hechos</string>
+    <string name="addon_recipes_title">Complementos ya hechos</string>
+    <string name="addon_recipes_hint">Toca uno para ver lo que hace antes de agregarlo. Después puedes cambiarlo.</string>
+    <string name="addon_tap_volume">pone el volumen multimedia en %d%%</string>
+    <string name="addon_confirm_auto">Actúa por sí mismo, %1$s: %2$s</string>
+    <string name="addon_when_bad">cuando pasa a Problema</string>
+    <string name="addon_when_ok">cuando pasa a OK</string>
+    <string name="addon_when_change">cuando cambia</string>
+    <string name="addon_when_while_bad">cada vez que se comprueba y está en Problema</string>
+    <string name="addon_when_while_ok">cada vez que se comprueba y está en OK</string>
+    <string name="addon_details">Detalles</string>
 </resources>

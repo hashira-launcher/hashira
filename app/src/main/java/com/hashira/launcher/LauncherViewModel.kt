@@ -23,6 +23,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hashira.launcher.addons.Addon
 import com.hashira.launcher.addons.AddonPlace
+import com.hashira.launcher.addons.AddonRecipe
 import com.hashira.launcher.addons.AddonRepository
 import com.hashira.launcher.addons.AddonScheduler
 import com.hashira.launcher.addons.MAX_ADDON_BYTES
@@ -107,7 +108,7 @@ data class AddonView(
 )
 
 /** An add-on file that was read and validated, waiting for the user to approve it. */
-data class PendingAddon(val addon: Addon, val text: String)
+data class PendingAddon(val addon: Addon, val text: String, val choices: JSONObject? = null)
 
 private val UNKNOWN_COLOR = 0xFF9E9E9E.toInt()
 
@@ -170,6 +171,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val addons: StateFlow<List<AddonView>> = _addons.asStateFlow()
     private val _pendingAddon = MutableStateFlow<PendingAddon?>(null)
     val pendingAddon: StateFlow<PendingAddon?> = _pendingAddon.asStateFlow()
+    private val addonQueue = ArrayDeque<PendingAddon>() // add-ons from a backup wait here, to be approved one by one
+    private val _recipes = MutableStateFlow<List<AddonRecipe>>(emptyList())
+    val recipes: StateFlow<List<AddonRecipe>> = _recipes.asStateFlow()
 
     private val _geoResults = MutableStateFlow<List<GeoResult>>(emptyList())
     val geoResults: StateFlow<List<GeoResult>> = _geoResults.asStateFlow()
@@ -227,7 +231,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         )
         applyWeatherSchedule()
         refreshWeather()
-        viewModelScope.launch(Dispatchers.IO) { reloadAddons() }
+        viewModelScope.launch(Dispatchers.IO) {
+            _recipes.value = addonRepo.recipes()
+            reloadAddons()
+        }
         refreshAddons()
         // If the pack, the overrides or the size change, the icon cache is warmed again.
         viewModelScope.launch {
@@ -469,7 +476,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val ok = runCatching {
                 val ctx = getApplication<Application>()
-                val root = JSONObject(settingsRepo.exportJson()).put("format", 2).put("usage", usageRepo.exportCounts())
+                val root = JSONObject(settingsRepo.exportJson()).put("format", 3).put("usage", usageRepo.exportCounts()).put("addons", addonRepo.exportAll())
                 val wallpaper = File(ctx.filesDir, WALLPAPER_FILE)
                 if (wallpaper.exists()) root.put("wallpaper", Base64.encodeToString(wallpaper.readBytes(), Base64.NO_WRAP))
                 ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
@@ -488,6 +495,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 val root = runCatching { JSONObject(text) }.getOrNull()
                 root?.optString("usage")?.takeIf { it.isNotEmpty() && it.length <= MAX_BACKUP_USAGE_CHARS }?.let { usageRepo.importCounts(it) }
                 root?.optString("wallpaper")?.takeIf { it.isNotEmpty() }?.let { restoreWallpaper(it) }
+                // Add-ons are never installed silently: each one asks for approval again
+                root?.optJSONArray("addons")?.let { list ->
+                    for (i in 0 until minOf(list.length(), MAX_BACKUP_ADDONS)) {
+                        val entry = list.optJSONObject(i) ?: continue
+                        prepareAddonText(entry.optString("text"), entry.optJSONObject("choices"))
+                    }
+                }
                 iconLoader.clear()
                 clearWeatherIcons()
                 applyWeatherSchedule()
@@ -557,15 +571,19 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Checks the add-ons whose own interval has passed (or all of them with [force]). Paused ones are skipped. */
-    fun refreshAddons(force: Boolean = false) {
+    /**
+     * Checks the add-ons whose own interval has passed (or all of them with [force]). Paused ones are skipped.
+     * With [includeAuto], the ones that have an automatic action are checked too: that is when the launcher comes back on screen.
+     */
+    fun refreshAddons(force: Boolean = false, includeAuto: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             addonLock.withLock {
                 val now = System.currentTimeMillis()
                 for (a in addonRepo.list()) {
                     if (addonRepo.isPaused(a.id)) continue
                     val state = addonRepo.state(a.id)
-                    if (force || state == null || now - state.at >= addonRepo.everyMinutes(a) * 60_000L) addonRepo.run(a)
+                    val due = state == null || now - state.at >= addonRepo.everyMinutes(a) * 60_000L
+                    if (force || due || (includeAuto && a.auto != null)) addonRepo.run(a, foreground = true)
                 }
                 reloadAddons()
             }
@@ -576,7 +594,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun checkAddonNow(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             addonLock.withLock {
-                installedAddons.firstOrNull { it.id == id }?.let { addonRepo.run(it) }
+                installedAddons.firstOrNull { it.id == id }?.let { addonRepo.run(it, foreground = true) }
                 reloadAddons()
             }
         }
@@ -632,28 +650,38 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Validates add-on text (from a file or pasted); the user must approve it before it is installed. Returns the problem, if any. */
-    fun prepareAddonText(text: String): String? =
+    /**
+     * Validates add-on text (from a file, pasted, a recipe or a backup); the user must approve it before it is installed.
+     * Returns the problem, if any. Several add-ons wait in a queue and are approved one at a time.
+     */
+    fun prepareAddonText(text: String, choices: JSONObject? = null): String? =
         try {
-            _pendingAddon.value = PendingAddon(parseAddon(text), text)
+            val pending = PendingAddon(parseAddon(text), text, choices)
+            synchronized(addonQueue) {
+                if (_pendingAddon.value == null) _pendingAddon.value = pending else addonQueue.addLast(pending)
+            }
             null
         } catch (e: IllegalArgumentException) {
             e.message ?: "?"
         }
 
+    private fun showNextAddon() {
+        synchronized(addonQueue) { _pendingAddon.value = addonQueue.removeFirstOrNull() }
+    }
+
     fun confirmAddon() {
         val pending = _pendingAddon.value ?: return
-        _pendingAddon.value = null
+        showNextAddon()
         viewModelScope.launch(Dispatchers.IO) {
             addonRepo.install(pending.addon, pending.text)
+            pending.choices?.let { addonRepo.applyChoices(pending.addon, it) }
             reloadAddons()
             refreshAddons(force = true)
         }
     }
 
-    fun cancelAddon() {
-        _pendingAddon.value = null
-    }
+    /** Skips the add-on that is waiting for approval (the next one, if any, shows up). */
+    fun cancelAddon() = showNextAddon()
 
     fun removeAddon(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -741,5 +769,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         const val WALLPAPER_FILE = "wallpaper.jpg"
         const val MAX_WALLPAPER_PX = 2400
         const val MAX_BACKUP_USAGE_CHARS = 200_000
+        const val MAX_BACKUP_ADDONS = 20
     }
 }

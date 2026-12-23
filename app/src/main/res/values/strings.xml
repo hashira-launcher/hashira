@@ -252,4 +252,15 @@
     <string name="addon_data_title">Values it reads (use these names in the JSON)</string>
     <string name="addon_check_now">Check now</string>
     <string name="addon_close">Close</string>
+    <string name="addon_recipes">Browse ready-made add-ons</string>
+    <string name="addon_recipes_title">Ready-made add-ons</string>
+    <string name="addon_recipes_hint">Tap one to see what it does before adding it. You can change it later.</string>
+    <string name="addon_tap_volume">sets the media volume to %d%%</string>
+    <string name="addon_confirm_auto">It acts by itself, %1$s: %2$s</string>
+    <string name="addon_when_bad">when it changes to Problem</string>
+    <string name="addon_when_ok">when it changes to OK</string>
+    <string name="addon_when_change">when it changes</string>
+    <string name="addon_when_while_bad">each time it is checked while in Problem</string>
+    <string name="addon_when_while_ok">each time it is checked while OK</string>
+    <string name="addon_details">Details</string>
 </resources>

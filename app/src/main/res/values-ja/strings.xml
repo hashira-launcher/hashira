@@ -251,4 +251,15 @@
     <string name="addon_data_title">読み取る値（JSON ではこの名前を使います）</string>
     <string name="addon_check_now">今すぐ確認</string>
     <string name="addon_close">閉じる</string>
+    <string name="addon_recipes">用意されたアドオンを見る</string>
+    <string name="addon_recipes_title">用意されたアドオン</string>
+    <string name="addon_recipes_hint">タップすると、追加する前に内容を確認できます。あとから変更もできます。</string>
+    <string name="addon_tap_volume">メディアの音量を %d%% にします</string>
+    <string name="addon_confirm_auto">自動で動作します（%1$s）：%2$s</string>
+    <string name="addon_when_bad">「問題あり」に変わったとき</string>
+    <string name="addon_when_ok">「OK」に変わったとき</string>
+    <string name="addon_when_change">状態が変わったとき</string>
+    <string name="addon_when_while_bad">確認のたびに「問題あり」の間</string>
+    <string name="addon_when_while_ok">確認のたびに「OK」の間</string>
+    <string name="addon_details">詳細</string>
 </resources>

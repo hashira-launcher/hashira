@@ -38,6 +38,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -45,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hashira.launcher.AddonView
 import com.hashira.launcher.LauncherViewModel
+import com.hashira.launcher.R
 import com.hashira.launcher.addons.AddonPlace
 import com.hashira.launcher.data.AddonDisplay
 import kotlin.math.roundToInt
@@ -82,6 +87,19 @@ private fun AddonLook(a: AddonView, modifier: Modifier = Modifier) {
 @Composable
 private fun rememberNoRipple() = remember { MutableInteractionSource() }
 
+/** What a screen reader says for an indicator: its label, its value and whether it is OK. */
+@Composable
+private fun addonDescription(a: AddonView): String {
+    val status = stringResource(
+        when (a.ok) {
+            true -> R.string.addon_ok
+            false -> R.string.addon_bad
+            null -> R.string.addon_unknown
+        }
+    )
+    return if (a.text != null) "${a.label}: ${a.text}, $status" else "${a.label}, $status"
+}
+
 /** A group of indicators in a wrapping row. [boundsKey] names it for [AddonBoundsReporter]. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -100,13 +118,18 @@ private fun ChipGroup(
         modifier.onGloballyPositioned { onBounds(boundsKey, it.boundsInRoot()) },
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        val detailsLabel = stringResource(R.string.addon_details)
         items.forEach { a ->
+            val description = addonDescription(a)
             AddonLook(
                 a,
                 Modifier
+                    .semantics(mergeDescendants = true) { contentDescription = description }
                     .combinedClickable(
                         interactionSource = noRipple,
                         indication = null,
+                        role = Role.Button,
+                        onLongClickLabel = detailsLabel,
                         onLongClick = { onDetails(a.id) },
                         onClick = { vm.addonTap(a.id) }
                     )
@@ -185,13 +208,18 @@ private fun AddonDots(items: List<AddonView>, modifier: Modifier, vm: LauncherVi
         modifier.onGloballyPositioned { onBounds("dots", it.boundsInRoot()) },
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        val detailsLabel = stringResource(R.string.addon_details)
         items.forEach { a ->
+            val description = addonDescription(a)
             Box(
                 Modifier
                     .size(30.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = description }
                     .combinedClickable(
                         interactionSource = noRipple,
                         indication = null,
+                        role = Role.Button,
+                        onLongClickLabel = detailsLabel,
                         onLongClick = { onDetails(a.id) },
                         onClick = { vm.addonTap(a.id) }
                     ),
@@ -221,9 +249,12 @@ private fun FreeChip(a: AddonView, area: IntSize, vm: LauncherViewModel, onDetai
     val noRipple = rememberNoRipple()
     // The drag restarts from zero whenever the saved position changes
     var drag by remember(a.id, a.x, a.y) { mutableStateOf(Offset.Zero) }
+    val description = addonDescription(a)
+    val detailsLabel = stringResource(R.string.addon_details)
     AddonLook(
         a,
         Modifier
+            .semantics(mergeDescendants = true) { contentDescription = description }
             .offset { IntOffset((a.x * area.width + drag.x).roundToInt(), (a.y * area.height + drag.y).roundToInt()) }
             .onGloballyPositioned { onBounds(key, it.boundsInRoot()) }
             .pointerInput(a.id, a.x, a.y, area) {
@@ -247,6 +278,8 @@ private fun FreeChip(a: AddonView, area: IntSize, vm: LauncherViewModel, onDetai
             .combinedClickable(
                 interactionSource = noRipple,
                 indication = null,
+                role = Role.Button,
+                onLongClickLabel = detailsLabel,
                 onLongClick = { onDetails(a.id) },
                 onClick = { vm.addonTap(a.id) }
             )

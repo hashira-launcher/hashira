@@ -1,0 +1,18 @@
+{
+  "name": "Weekend",
+  "description": "Green on Saturdays and Sundays. A starting point for time-based add-ons.",
+  "every_minutes": 30,
+  "source": {
+    "type": "time"
+  },
+  "show": {
+    "label": "Weekend",
+    "icon": "🏠",
+    "style": "both",
+    "ok_when": {
+      "field": "weekend",
+      "equals": true
+    },
+    "bad_color": "gray"
+  }
+}

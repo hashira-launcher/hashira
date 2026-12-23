@@ -27,6 +27,18 @@ sealed interface AddonSource {
 
     /** Fields: level (0 to 100), charging. Read locally, no internet used. */
     data object Battery : AddonSource
+
+    /** Fields: free_percent, free_gb, total_gb of the phone's storage. Read locally. */
+    data object Storage : AddonSource
+
+    /** Do Not Disturb. Fields: on (true or false), mode (all, priority, none, alarms). Read locally. */
+    data object Dnd : AddonSource
+
+    /** Fields: hour (0 to 23), minute, weekday (1 Monday to 7 Sunday), weekend (true or false). Read locally. */
+    data object Time : AddonSource
+
+    /** Fields: playing (true when any app is playing audio), volume (media volume, 0 to 100), ringer (normal, vibrate, silent). Read locally. */
+    data object Audio : AddonSource
 }
 
 sealed interface AddonAction {
@@ -34,10 +46,20 @@ sealed interface AddonAction {
     data class OpenUrl(val url: String) : AddonAction
     data class OpenSettings(val panel: String) : AddonAction
     data class Broadcast(val pkg: String, val action: String, val extras: Map<String, String>) : AddonAction
+
+    /** Sets the media volume (music, video) as a percentage. It does not touch the ringer or the alarms. */
+    data class SetVolume(val percent: Int) : AddonAction
 }
 
 /** [on] is "bad" (it stopped being ok), "ok" (it became ok) or "change". */
 data class AddonNotify(val on: String, val title: String?, val text: String)
+
+/**
+ * An action that runs by itself when the state is reached, without a tap.
+ * [on] is "bad" or "ok" (when it changes to that), "change", or "while_bad" / "while_ok" (every time it is checked in that state).
+ * Actions that open apps only run while the launcher is on screen.
+ */
+data class AddonAuto(val on: String, val action: AddonAction)
 
 /** How a number is shown: fixed decimals (null = as it comes), a prefix and suffix, and thousands separators. */
 data class AddonFormat(val decimals: Int?, val prefix: String, val suffix: String, val group: Boolean)
@@ -59,7 +81,9 @@ data class Addon(
     val badColor: Int,
     val neutralColor: Int,
     val onTap: AddonAction?,
-    val notify: AddonNotify?
+    val notify: AddonNotify?,
+    val auto: AddonAuto?,
+    val description: String?
 )
 
 const val MAX_ADDON_BYTES = 8 * 1024
@@ -72,6 +96,7 @@ private val HEX_RE = Regex("^#[0-9A-Fa-f]{6}$")
 private val OPS = listOf("equals", "not_equals", "contains", "gt", "lt")
 private val PANELS = setOf("internet", "airplane", "wifi", "vpn", "bluetooth")
 private val STYLES = setOf("dot", "icon", "both")
+private val AUTO_WHEN = listOf("bad", "ok", "change", "while_bad", "while_ok")
 private val COLORS = mapOf(
     "green" to 0xFF4CAF50.toInt(),
     "red" to 0xFFF44336.toInt(),
@@ -88,7 +113,7 @@ fun minEveryMinutes(source: AddonSource): Int = if (source is AddonSource.HttpJs
 fun Addon.endpoints(): List<String> = when (val s = source) {
     is AddonSource.HttpJson, is AddonSource.HttpStatus -> hosts
     is AddonSource.Tcp -> listOf("${s.host}:${s.port}")
-    AddonSource.Network, AddonSource.Battery -> emptyList()
+    AddonSource.Network, AddonSource.Battery, AddonSource.Storage, AddonSource.Dnd, AddonSource.Time, AddonSource.Audio -> emptyList()
 }
 
 /** Fails with a helpful message when the file has a key nobody knows: it is almost always a typo. */
@@ -106,12 +131,15 @@ fun parseAddon(text: String): Addon {
     } catch (e: Exception) {
         throw IllegalArgumentException("it is not valid JSON (check commas, quotes and braces)")
     }
-    checkKeys(root, setOf("name", "id", "hosts", "every_minutes", "source", "show", "on_tap", "notify"), "the add-on")
+    checkKeys(root, setOf("name", "id", "description", "hosts", "every_minutes", "source", "show", "on_tap", "notify", "auto"), "the add-on")
 
     val name = root.optString("name").trim()
     require(name.isNotEmpty() && name.length <= 24) { "name must have 1 to 24 characters" }
     val id = root.optString("id").ifBlank { name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') }
     require(ID_RE.matches(id)) { "id may only use lowercase letters, digits and dashes" }
+
+    val description = root.optString("description").trim().takeIf { it.isNotEmpty() }
+    require(description == null || description.length <= 140) { "description must have up to 140 characters" }
 
     val declaredHosts = root.optJSONArray("hosts")?.let { arr -> (0 until arr.length()).map { arr.optString(it).lowercase() } } ?: emptyList()
     require(declaredHosts.size <= 5 && declaredHosts.all { HOST_RE.matches(it) }) { "hosts must be up to 5 plain host names, like \"example.com\"" }
@@ -144,7 +172,11 @@ fun parseAddon(text: String): Addon {
         }
         "network" -> AddonSource.Network
         "battery" -> AddonSource.Battery
-        else -> throw IllegalArgumentException("source.type must be http_json, http_status, tcp, network or battery")
+        "storage" -> AddonSource.Storage
+        "dnd" -> AddonSource.Dnd
+        "time" -> AddonSource.Time
+        "audio" -> AddonSource.Audio
+        else -> throw IllegalArgumentException("source.type must be http_json, http_status, tcp, network, battery, storage, dnd, time or audio")
     }
     val usesNetwork = source is AddonSource.HttpJson || source is AddonSource.HttpStatus || source is AddonSource.Tcp
     // Only an add-on that connects somewhere has hosts to approve.
@@ -184,8 +216,10 @@ fun parseAddon(text: String): Addon {
         okColor = parseColor(show.optString("ok_color", "green")),
         badColor = parseColor(show.optString("bad_color", "red")),
         neutralColor = parseColor(show.optString("neutral_color", "white")),
-        onTap = root.optJSONObject("on_tap")?.let { parseAction(it) },
-        notify = root.optJSONObject("notify")?.let { parseNotify(it) }
+        onTap = root.optJSONObject("on_tap")?.let { parseAction(it, "on_tap") },
+        notify = root.optJSONObject("notify")?.let { parseNotify(it) },
+        auto = root.optJSONObject("auto")?.let { parseAuto(it) },
+        description = description
     )
 }
 
@@ -219,12 +253,12 @@ private fun parseCondition(o: JSONObject): AddonCondition {
     throw IllegalArgumentException("show.ok_when needs one of: ${OPS.joinToString()}")
 }
 
-private fun parseAction(o: JSONObject): AddonAction {
-    checkKeys(o, setOf("type", "package", "url", "panel", "action", "extras"), "on_tap")
+private fun parseAction(o: JSONObject, where: String, extraKeys: Set<String> = emptySet()): AddonAction {
+    checkKeys(o, setOf("type", "package", "url", "panel", "action", "extras", "volume") + extraKeys, where)
     return when (o.optString("type")) {
         "open_app" -> {
             val pkg = o.optString("package")
-            require(PKG_RE.matches(pkg)) { "on_tap.package is not a valid package name" }
+            require(PKG_RE.matches(pkg)) { "$where.package is not a valid package name" }
             AddonAction.OpenApp(pkg)
         }
         "open_url" -> {
@@ -232,35 +266,52 @@ private fun parseAction(o: JSONObject): AddonAction {
             val uri = try {
                 URI(url)
             } catch (e: Exception) {
-                throw IllegalArgumentException("on_tap.url is not a valid URL")
+                throw IllegalArgumentException("$where.url is not a valid URL")
             }
-            require(url.length <= 500 && uri.scheme == "https" && uri.host != null) { "on_tap.url must be an https URL" }
+            require(url.length <= 500 && uri.scheme == "https" && uri.host != null) { "$where.url must be an https URL" }
             AddonAction.OpenUrl(url)
         }
         "open_settings" -> {
             val panel = o.optString("panel")
-            require(panel in PANELS) { "on_tap.panel must be one of: ${PANELS.joinToString()}" }
+            require(panel in PANELS) { "$where.panel must be one of: ${PANELS.joinToString()}" }
             AddonAction.OpenSettings(panel)
+        }
+        "set_volume" -> {
+            require(o.has("volume")) { "$where.volume is required (0 to 100)" }
+            val volume = o.optInt("volume", -1)
+            require(volume in 0..100) { "$where.volume must be a number from 0 to 100" }
+            AddonAction.SetVolume(volume)
         }
         "broadcast" -> {
             val pkg = o.optString("package")
             val action = o.optString("action")
-            require(PKG_RE.matches(pkg)) { "on_tap.package is required for a broadcast" }
-            require(NAME_RE.matches(action)) { "on_tap.action is not valid" }
+            require(PKG_RE.matches(pkg)) { "$where.package is required for a broadcast" }
+            require(NAME_RE.matches(action)) { "$where.action is not valid" }
             val extras = LinkedHashMap<String, String>()
             o.optJSONObject("extras")?.let { e ->
-                require(e.length() <= 8) { "on_tap.extras can have up to 8 entries" }
+                require(e.length() <= 8) { "$where.extras can have up to 8 entries" }
                 e.keys().forEach { key ->
-                    require(NAME_RE.matches(key)) { "on_tap.extras has an invalid name" }
+                    require(NAME_RE.matches(key)) { "$where.extras has an invalid name" }
                     val value = e.optString(key)
-                    require(value.length <= 200) { "on_tap.extras values can have up to 200 characters" }
+                    require(value.length <= 200) { "$where.extras values can have up to 200 characters" }
                     extras[key] = value
                 }
             }
             AddonAction.Broadcast(pkg, action, extras)
         }
-        else -> throw IllegalArgumentException("on_tap.type must be open_app, open_url, open_settings or broadcast")
+        else -> throw IllegalArgumentException("$where.type must be open_app, open_url, open_settings, set_volume or broadcast")
     }
+}
+
+/** An automatic action: `when` plus the same keys as a tap action. Only the safest actions may repeat on every check. */
+private fun parseAuto(o: JSONObject): AddonAuto {
+    val on = o.optString("when", "bad")
+    require(on in AUTO_WHEN) { "auto.when must be one of: ${AUTO_WHEN.joinToString()}" }
+    val action = parseAction(o, "auto", setOf("when"))
+    require(!on.startsWith("while_") || action is AddonAction.SetVolume) {
+        "auto.when \"$on\" repeats on every check, so it only works with set_volume"
+    }
+    return AddonAuto(on, action)
 }
 
 private fun parseNotify(o: JSONObject): AddonNotify {

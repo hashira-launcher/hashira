@@ -1,0 +1,13 @@
+{
+  "name": "Do Not Disturb",
+  "description": "Shows the Do Not Disturb mode: all, priority, none or alarms.",
+  "every_minutes": 1,
+  "source": {
+    "type": "dnd"
+  },
+  "show": {
+    "label": "DND",
+    "icon": "🔕",
+    "text_field": "mode"
+  }
+}

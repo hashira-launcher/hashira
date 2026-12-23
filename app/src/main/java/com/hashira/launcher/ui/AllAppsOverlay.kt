@@ -504,7 +504,8 @@ internal fun AllAppsOverlay(
                                 } else {
                                     Text(
                                         key,
-                                        fontSize = 13.sp,
+                                        // Follows the system font size, up to 1.3 times, so the letters never overlap
+                                        fontSize = (13f * minOf(LocalDensity.current.fontScale, 1.3f) / LocalDensity.current.fontScale).sp,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                         color = color,
                                         modifier = wave

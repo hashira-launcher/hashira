@@ -1,0 +1,29 @@
+{
+  "name": "Mullvad",
+  "description": "Green when your traffic leaves through a Mullvad server.",
+  "hosts": [
+    "am.i.mullvad.net"
+  ],
+  "every_minutes": 15,
+  "source": {
+    "type": "http_json",
+    "url": "https://am.i.mullvad.net/json"
+  },
+  "show": {
+    "label": "VPN",
+    "text_field": "country",
+    "ok_when": {
+      "field": "mullvad_exit_ip",
+      "equals": true
+    }
+  },
+  "on_tap": {
+    "type": "open_settings",
+    "panel": "vpn"
+  },
+  "notify": {
+    "when": "bad",
+    "title": "Mullvad",
+    "text": "Your traffic is not going through Mullvad"
+  }
+}

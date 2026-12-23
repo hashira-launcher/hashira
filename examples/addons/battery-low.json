@@ -1,11 +1,20 @@
 {
   "name": "Battery",
+  "description": "Shows the battery level and notifies when it falls below 20%.",
   "every_minutes": 5,
-  "source": { "type": "battery" },
+  "source": {
+    "type": "battery"
+  },
   "show": {
     "label": "Battery",
     "text_field": "level",
-    "ok_when": { "field": "level", "gt": 20 }
+    "ok_when": {
+      "field": "level",
+      "gt": 20
+    }
   },
-  "notify": { "when": "bad", "text": "The battery is below 20%" }
+  "notify": {
+    "when": "bad",
+    "text": "The battery is below 20%"
+  }
 }

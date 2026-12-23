@@ -6,7 +6,7 @@
 
 [English](README.md) · **Español** · [日本語](README.ja.md)
 
-Un launcher de Android minimalista hecho para GrapheneOS. Kotlin y Jetpack Compose, sin analítica ni servicios de Google. Versión 0.0.7.
+Un launcher de Android minimalista hecho para GrapheneOS. Kotlin y Jetpack Compose, sin analítica ni servicios de Google. Versión 0.0.8.
 
 ## Capturas de pantalla
 
@@ -114,19 +114,19 @@ export HASHIRA_KEY_PASSWORD=...
 Revisa tu configuración, compila el APK firmado, verifica la firma, genera un checksum y crea una etiqueta git local. La versión sale de `hashira.versionName` en `gradle.properties`.
 
 ```
-dist/hashira-0.0.7.apk
-dist/hashira-0.0.7.apk.sha256
+dist/hashira-0.0.8.apk
+dist/hashira-0.0.8.apk.sha256
 ```
 
-Usa `./release.sh --no-tag` para omitir la etiqueta git. Sube la etiqueta con `git push origin v0.0.7` y adjunta los dos archivos a un release de GitHub.
+Usa `./release.sh --no-tag` para omitir la etiqueta git. Sube la etiqueta con `git push origin v0.0.8` y adjunta los dos archivos a un release de GitHub.
 
 Sin configuración de firma, `./gradlew assembleRelease` funciona igual pero produce un APK sin firmar que Android no instalará.
 
 ### Verificar un release descargado
 
 ```sh
-sha256sum -c hashira-0.0.7.apk.sha256
-apksigner verify --print-certs hashira-0.0.7.apk
+sha256sum -c hashira-0.0.8.apk.sha256
+apksigner verify --print-certs hashira-0.0.8.apk
 ```
 
 Los releases oficiales están firmados con este certificado (SHA-256):
@@ -140,7 +140,7 @@ Una compilación firmada con otra clave no se puede instalar encima de un releas
 ## Instalar
 
 ```sh
-adb install -r dist/hashira-0.0.7.apk
+adb install -r dist/hashira-0.0.8.apk
 ```
 
 O copia el APK al teléfono y ábrelo desde un gestor de archivos. Después elige hashira como app de inicio: Ajustes → Apps → Apps predeterminadas → App de inicio.
@@ -156,6 +156,7 @@ Las actualizaciones deben estar firmadas con la misma clave que la versión inst
 | `ACCESS_HIDDEN_PROFILES` | Mostrar el Espacio privado (Android 15+), solo cuando hashira es el launcher predeterminado. |
 | `USE_BIOMETRIC` | Huella o PIN para abrir la lista de apps ocultas. |
 | `ACCESS_NETWORK_STATE` | Complementos que comprueban si hay Wi-Fi, datos móviles o una VPN activa. |
+| `MODIFY_AUDIO_SETTINGS` | Solo para complementos que cambian el volumen multimedia. Permiso normal, sin aviso. |
 | `POST_NOTIFICATIONS` | Solo cuando un complemento que apruebas pide avisarte; se solicita en ese momento. |
 | `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` | Opcional: permite que el toque de un complemento le pida a Tasker ejecutar una tarea. Quítalo del manifiesto si no usas Tasker. |
 

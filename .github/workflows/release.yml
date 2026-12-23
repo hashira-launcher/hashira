@@ -35,6 +35,9 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
 
+      - name: Run the tests
+        run: ./gradlew --console=plain testDebugUnitTest
+
       - name: Restore the signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.HASHIRA_KEYSTORE_B64 }}

@@ -1,0 +1,23 @@
+{
+  "name": "Silence when idle",
+  "description": "When you come back to the launcher and nothing is playing, sets the media volume to 0.",
+  "every_minutes": 1,
+  "source": {
+    "type": "audio"
+  },
+  "show": {
+    "label": "Audio",
+    "icon": "🔈",
+    "style": "both",
+    "ok_when": {
+      "field": "playing",
+      "equals": true
+    },
+    "bad_color": "gray"
+  },
+  "auto": {
+    "when": "while_bad",
+    "type": "set_volume",
+    "volume": 0
+  }
+}

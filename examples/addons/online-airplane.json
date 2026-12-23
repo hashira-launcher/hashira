@@ -1,10 +1,19 @@
 {
   "name": "Online",
+  "description": "Shows if you are online. A tap opens the airplane mode screen.",
   "every_minutes": 1,
-  "source": { "type": "network" },
+  "source": {
+    "type": "network"
+  },
   "show": {
     "label": "Online",
-    "ok_when": { "field": "online", "equals": true }
+    "ok_when": {
+      "field": "online",
+      "equals": true
+    }
   },
-  "on_tap": { "type": "open_settings", "panel": "airplane" }
+  "on_tap": {
+    "type": "open_settings",
+    "panel": "airplane"
+  }
 }

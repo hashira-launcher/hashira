@@ -1,12 +1,25 @@
 {
   "name": "Home server",
-  "hosts": ["192.168.1.20"],
+  "description": "Is a server in your network answering on a port. Change the address and port.",
+  "hosts": [
+    "192.168.1.20"
+  ],
   "every_minutes": 5,
-  "source": { "type": "tcp", "host": "192.168.1.20", "port": 2283 },
+  "source": {
+    "type": "tcp",
+    "host": "192.168.1.20",
+    "port": 2283
+  },
   "show": {
     "label": "Server",
     "icon": "🖥️",
-    "ok_when": { "field": "up", "equals": true }
+    "ok_when": {
+      "field": "up",
+      "equals": true
+    }
   },
-  "notify": { "when": "change", "text": "The home server changed state" }
+  "notify": {
+    "when": "change",
+    "text": "The home server changed state"
+  }
 }

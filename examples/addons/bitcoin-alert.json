@@ -1,6 +1,9 @@
 {
   "name": "Bitcoin alert",
-  "hosts": ["api.coingecko.com"],
+  "description": "Notifies when Bitcoin goes above $100,000. Change the price in ok_when.",
+  "hosts": [
+    "api.coingecko.com"
+  ],
   "every_minutes": 15,
   "source": {
     "type": "http_json",
@@ -11,9 +14,20 @@
     "icon": "₿",
     "style": "both",
     "text_field": "bitcoin.usd",
-    "format": { "decimals": 0, "prefix": "$", "group": true },
-    "ok_when": { "field": "bitcoin.usd", "gt": 100000 },
+    "format": {
+      "decimals": 0,
+      "prefix": "$",
+      "group": true
+    },
+    "ok_when": {
+      "field": "bitcoin.usd",
+      "gt": 100000
+    },
     "bad_color": "gray"
   },
-  "notify": { "when": "ok", "title": "Bitcoin", "text": "Bitcoin went above $100,000" }
+  "notify": {
+    "when": "ok",
+    "title": "Bitcoin",
+    "text": "Bitcoin went above $100,000"
+  }
 }

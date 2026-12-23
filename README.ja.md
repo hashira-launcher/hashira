@@ -6,7 +6,7 @@
 
 [English](README.md) · [Español](README.es.md) · **日本語**
 
-GrapheneOS 向けに作られた、ミニマルな Android ランチャーです。Kotlin と Jetpack Compose で作られており、解析ツールも Google サービスも使いません。バージョン 0.0.7。
+GrapheneOS 向けに作られた、ミニマルな Android ランチャーです。Kotlin と Jetpack Compose で作られており、解析ツールも Google サービスも使いません。バージョン 0.0.8。
 
 ## スクリーンショット
 
@@ -114,19 +114,19 @@ export HASHIRA_KEY_PASSWORD=...
 設定を確認し、署名済み APK をビルドして署名を検証し、チェックサムを作成して、ローカルの git タグを作ります。バージョンは `gradle.properties` の `hashira.versionName` から取得されます。
 
 ```
-dist/hashira-0.0.7.apk
-dist/hashira-0.0.7.apk.sha256
+dist/hashira-0.0.8.apk
+dist/hashira-0.0.8.apk.sha256
 ```
 
-git タグを作らない場合は `./release.sh --no-tag` を使います。タグは `git push origin v0.0.7` で送信し、2 つのファイルを GitHub のリリースに添付してください。
+git タグを作らない場合は `./release.sh --no-tag` を使います。タグは `git push origin v0.0.8` で送信し、2 つのファイルを GitHub のリリースに添付してください。
 
 署名設定がなくても `./gradlew assembleRelease` は動作しますが、未署名の APK が作られ、Android にはインストールできません。
 
 ### ダウンロードしたリリースを検証する
 
 ```sh
-sha256sum -c hashira-0.0.7.apk.sha256
-apksigner verify --print-certs hashira-0.0.7.apk
+sha256sum -c hashira-0.0.8.apk.sha256
+apksigner verify --print-certs hashira-0.0.8.apk
 ```
 
 公式リリースは次の証明書（SHA-256）で署名されています。
@@ -140,7 +140,7 @@ FF:77:86:BC:E0:D9:12:7A:63:FF:24:13:73:08:39:52:9C:CF:80:3C:F8:7D:17:02:B7:09:DD
 ## インストール
 
 ```sh
-adb install -r dist/hashira-0.0.7.apk
+adb install -r dist/hashira-0.0.8.apk
 ```
 
 または、APK を端末にコピーしてファイルマネージャーから開きます。その後、設定 → アプリ → デフォルトのアプリ → ホームアプリ で hashira を選択します。
@@ -156,6 +156,7 @@ adb install -r dist/hashira-0.0.7.apk
 | `ACCESS_HIDDEN_PROFILES` | プライベートスペースの表示（Android 15 以降）。hashira が既定のランチャーのときのみ使用されます。 |
 | `USE_BIOMETRIC` | 非表示アプリ一覧を開くための指紋または PIN。 |
 | `ACCESS_NETWORK_STATE` | Wi-Fi、モバイルデータ、VPN が有効かどうかを確認するアドオン用。 |
+| `MODIFY_AUDIO_SETTINGS` | メディア音量を変更するアドオン用のみ。通常の権限で、確認は表示されません。 |
 | `POST_NOTIFICATIONS` | 承認したアドオンが通知を求めた場合のみ。そのときに許可を求めます。 |
 | `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` | 任意：アドオンのタップで Tasker にタスクの実行を依頼できるようにします。Tasker を使わない場合はマニフェストから削除してください。 |
 

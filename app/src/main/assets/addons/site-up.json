@@ -1,0 +1,34 @@
+{
+  "name": "My site",
+  "description": "Is a website up, and how fast it answers. Change example.com to your site.",
+  "hosts": [
+    "example.com"
+  ],
+  "every_minutes": 5,
+  "source": {
+    "type": "http_status",
+    "url": "https://example.com/"
+  },
+  "show": {
+    "label": "Site",
+    "icon": "🌐",
+    "style": "both",
+    "text_field": "ms",
+    "format": {
+      "suffix": " ms"
+    },
+    "ok_when": {
+      "field": "up",
+      "equals": true
+    }
+  },
+  "on_tap": {
+    "type": "open_url",
+    "url": "https://example.com/"
+  },
+  "notify": {
+    "when": "bad",
+    "title": "My site",
+    "text": "The site is down"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Bitcoin",
+  "description": "The price of Bitcoin in dollars, with an arrow for the last change.",
+  "hosts": [
+    "api.coingecko.com"
+  ],
+  "every_minutes": 15,
+  "source": {
+    "type": "http_json",
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+  },
+  "show": {
+    "label": "BTC",
+    "icon": "₿",
+    "text_field": "bitcoin.usd",
+    "trend": true,
+    "format": {
+      "decimals": 0,
+      "prefix": "$",
+      "group": true
+    }
+  },
+  "on_tap": {
+    "type": "open_url",
+    "url": "https://www.coingecko.com/en/coins/bitcoin"
+  }
+}

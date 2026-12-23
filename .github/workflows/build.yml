@@ -23,5 +23,5 @@ jobs:
           cache: gradle
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
-      - name: Build debug APK
-        run: ./gradlew --console=plain assembleDebug
+      - name: Test and build the debug APK
+        run: ./gradlew --console=plain testDebugUnitTest assembleDebug

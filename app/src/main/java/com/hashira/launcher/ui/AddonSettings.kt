@@ -65,6 +65,8 @@ internal fun AddonSettings(vm: LauncherViewModel, s: LauncherSettings) {
     val addons by vm.addons.collectAsStateWithLifecycle()
     val pending by vm.pendingAddon.collectAsStateWithLifecycle()
     var detailId by remember { mutableStateOf<String?>(null) }
+    val recipes by vm.recipes.collectAsStateWithLifecycle()
+    var showRecipes by remember { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf(STARTER) }
     var pasteError by remember { mutableStateOf<String?>(null) }
@@ -96,6 +98,7 @@ internal fun AddonSettings(vm: LauncherViewModel, s: LauncherSettings) {
             }
         }
     }
+    TextButton(onClick = { showRecipes = true }) { Text(stringResource(R.string.addon_recipes)) }
     TextButton(onClick = { showPaste = true }) { Text(stringResource(R.string.addon_paste)) }
     TextButton(onClick = { pickFile.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
         Text(stringResource(R.string.addon_import))
@@ -103,6 +106,33 @@ internal fun AddonSettings(vm: LauncherViewModel, s: LauncherSettings) {
     Text(stringResource(R.string.addon_hint), style = MaterialTheme.typography.bodySmall)
 
     detailId?.let { id -> AddonDetailDialog(id, vm) { detailId = null } }
+
+    if (showRecipes) {
+        AlertDialog(
+            onDismissRequest = { showRecipes = false },
+            title = { Text(stringResource(R.string.addon_recipes_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.addon_recipes_hint), style = MaterialTheme.typography.bodySmall)
+                    recipes.forEach { r ->
+                        TextButton(
+                            onClick = {
+                                vm.prepareAddonText(r.text)
+                                showRecipes = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(r.name, style = MaterialTheme.typography.bodyLarge)
+                                r.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRecipes = false }) { Text(stringResource(R.string.addon_close)) } }
+        )
+    }
 
     if (showPaste) {
         AlertDialog(
@@ -246,7 +276,18 @@ private fun ConfirmLines(addon: Addon) {
         else stringResource(R.string.addon_confirm_hosts, endpoints.joinToString(", "))
     )
     addon.onTap?.let { Text(stringResource(R.string.addon_confirm_tap, describe(it))) }
+    addon.auto?.let { auto ->
+        Text(stringResource(R.string.addon_confirm_auto, stringResource(whenLabel(auto.on)), describe(auto.action)))
+    }
     if (addon.notify != null) Text(stringResource(R.string.addon_confirm_notify))
+}
+
+private fun whenLabel(on: String): Int = when (on) {
+    "bad" -> R.string.addon_when_bad
+    "ok" -> R.string.addon_when_ok
+    "change" -> R.string.addon_when_change
+    "while_bad" -> R.string.addon_when_while_bad
+    else -> R.string.addon_when_while_ok
 }
 
 @Composable
@@ -255,4 +296,5 @@ private fun describe(action: AddonAction): String = when (action) {
     is AddonAction.OpenUrl -> stringResource(R.string.addon_tap_url, action.url)
     is AddonAction.OpenSettings -> stringResource(R.string.addon_tap_settings, action.panel)
     is AddonAction.Broadcast -> stringResource(R.string.addon_tap_broadcast, action.action, action.pkg)
+    is AddonAction.SetVolume -> stringResource(R.string.addon_tap_volume, action.percent)
 }
