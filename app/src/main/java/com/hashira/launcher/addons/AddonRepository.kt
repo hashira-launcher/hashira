@@ -56,7 +56,13 @@ data class AddonRecipe(val name: String, val description: String?, val text: Str
 
 private const val MAX_RESPONSE = 64 * 1024
 private const val CHANNEL = "hashira_addons"
-private val KEYS = listOf("ok", "text", "at", "num", "trend", "err", "data", "every", "paused", "place", "px", "py")
+private val KEYS = listOf(
+    "ok", "text", "at", "num", "trend", "err", "data", "every", "paused", "place", "px", "py",
+    "show_dot", "show_icon", "show_label", "show_value"
+)
+
+/** Which parts of an indicator are drawn: the colored dot, the emoji, the label and the value. */
+data class AddonLookChoice(val dot: Boolean, val icon: Boolean, val label: Boolean, val value: Boolean)
 
 /**
  * Installed add-ons live as plain files in the app's private storage. Their last results and the user's choices for each one
@@ -90,6 +96,10 @@ class AddonRepository(private val context: Context) {
             if (prefs.contains("${addon.id}.place")) {
                 choices.put("place", place(addon.id).name).put("x", placeX(addon.id).toDouble()).put("y", placeY(addon.id).toDouble())
             }
+            if (prefs.contains("${addon.id}.show_dot")) {
+                val look = lookChoice(addon)
+                choices.put("look", JSONObject().put("dot", look.dot).put("icon", look.icon).put("label", look.label).put("value", look.value))
+            }
             out.put(JSONObject().put("text", text).put("choices", choices))
         }
         return out
@@ -99,6 +109,12 @@ class AddonRepository(private val context: Context) {
     fun applyChoices(addon: Addon, choices: JSONObject) {
         if (choices.has("every")) setEvery(addon, choices.optInt("every", addon.everyMinutes))
         if (choices.has("paused")) setPaused(addon.id, choices.optBoolean("paused", false))
+        choices.optJSONObject("look")?.let { look ->
+            setLook(
+                addon.id,
+                AddonLookChoice(look.optBoolean("dot", true), look.optBoolean("icon", true), look.optBoolean("label", true), look.optBoolean("value", true))
+            )
+        }
         val place = runCatching { AddonPlace.valueOf(choices.optString("place")) }.getOrNull()
         if (place != null) setPlace(addon.id, place, choices.optDouble("x", 0.1).toFloat(), choices.optDouble("y", 0.3).toFloat())
     }
@@ -139,6 +155,21 @@ class AddonRepository(private val context: Context) {
         putString("$id.place", place.name)
         putFloat("$id.px", x.coerceIn(0f, 1f))
         putFloat("$id.py", y.coerceIn(0f, 1f))
+    }
+
+    /** What to draw for an add-on: the user's choice, or what the add-on's own `style` says. */
+    fun lookChoice(addon: Addon): AddonLookChoice = AddonLookChoice(
+        dot = prefs.getBoolean("${addon.id}.show_dot", addon.icon == null || addon.style != "icon"),
+        icon = addon.icon != null && prefs.getBoolean("${addon.id}.show_icon", addon.style != "dot"),
+        label = prefs.getBoolean("${addon.id}.show_label", true),
+        value = prefs.getBoolean("${addon.id}.show_value", true)
+    )
+
+    fun setLook(id: String, look: AddonLookChoice) = prefs.edit {
+        putBoolean("$id.show_dot", look.dot)
+        putBoolean("$id.show_icon", look.icon)
+        putBoolean("$id.show_label", look.label)
+        putBoolean("$id.show_value", look.value)
     }
 
     // ---- results ----

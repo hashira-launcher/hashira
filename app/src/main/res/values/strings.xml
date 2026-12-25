@@ -263,4 +263,27 @@
     <string name="addon_when_while_bad">each time it is checked while in Problem</string>
     <string name="addon_when_while_ok">each time it is checked while OK</string>
     <string name="addon_details">Details</string>
+    <string name="addon_show">What to show</string>
+    <string name="addon_show_dot">Colored dot</string>
+    <string name="addon_show_icon">Icon</string>
+    <string name="addon_show_label">Label</string>
+    <string name="addon_show_value">Value</string>
+    <string name="page_home">Home screen</string>
+    <string name="page_list">Full A–Z list</string>
+    <string name="page_header">Header and weather</string>
+    <string name="page_look">Look</string>
+    <string name="page_gestures">Gestures and feel</string>
+    <string name="page_addons">Add-ons</string>
+    <string name="page_general">General</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_no_results">No setting matches that.</string>
+    <string name="state_on">on</string>
+    <string name="state_off">off</string>
+    <string name="summary_home">Favorites: %1$d · Side: %2$s</string>
+    <string name="summary_list">Opens by: %s</string>
+    <string name="summary_header_none">Nothing shown</string>
+    <string name="summary_look">Background: %s</string>
+    <string name="summary_gestures">Haptics: %1$s · Double tap to lock: %2$s</string>
+    <string name="summary_addons">Installed: %d</string>
+    <string name="summary_general">%1$s · version %2$s</string>
 </resources>

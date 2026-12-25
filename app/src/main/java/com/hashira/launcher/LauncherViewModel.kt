@@ -22,6 +22,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hashira.launcher.addons.Addon
+import com.hashira.launcher.addons.AddonLookChoice
 import com.hashira.launcher.addons.AddonPlace
 import com.hashira.launcher.addons.AddonRecipe
 import com.hashira.launcher.addons.AddonRepository
@@ -98,6 +99,12 @@ data class AddonView(
     val everyMinutes: Int,
     val minEvery: Int,
     val paused: Boolean,
+    val showDot: Boolean,
+    val showIcon: Boolean,
+    val showLabel: Boolean,
+    val showValue: Boolean,
+    val hasIcon: Boolean, // the add-on defines an emoji
+    val hasValue: Boolean, // the add-on defines a value to show
     val place: AddonPlace,
     val x: Float,
     val y: Float,
@@ -536,6 +543,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         _addons.value = installedAddons.map { a ->
             val state = addonRepo.state(a.id)
             val ok = state?.ok
+            val look = addonRepo.lookChoice(a)
             AddonView(
                 id = a.id,
                 name = a.name,
@@ -555,6 +563,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 everyMinutes = addonRepo.everyMinutes(a),
                 minEvery = minEveryMinutes(a.source),
                 paused = addonRepo.isPaused(a.id),
+                showDot = look.dot,
+                showIcon = look.icon,
+                showLabel = look.label,
+                showValue = look.value,
+                hasIcon = a.icon != null,
+                hasValue = a.textField != null,
                 place = addonRepo.place(a.id),
                 x = addonRepo.placeX(a.id),
                 y = addonRepo.placeY(a.id),
@@ -613,6 +627,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setAddonPaused(id: String, paused: Boolean) = changeAddon { addonRepo.setPaused(id, paused) }
+
+    /** Chooses which parts of an add-on's indicator are drawn. Something always stays visible. */
+    fun setAddonLook(id: String, dot: Boolean, icon: Boolean, label: Boolean, value: Boolean) = changeAddon {
+        val addon = installedAddons.firstOrNull { it.id == id } ?: return@changeAddon
+        val anything = dot || (icon && addon.icon != null) || label || (value && addon.textField != null)
+        addonRepo.setLook(id, AddonLookChoice(dot || !anything, icon, label, value))
+    }
 
     /** Moves an add-on's indicator; the position (x, y as fractions of the screen) only matters for FREE and is kept if omitted. */
     fun setAddonPlace(id: String, place: AddonPlace, x: Float? = null, y: Float? = null) = changeAddon {

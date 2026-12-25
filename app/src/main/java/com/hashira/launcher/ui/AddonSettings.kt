@@ -242,6 +242,18 @@ internal fun AddonDetailDialog(id: String, vm: LauncherViewModel, onDismiss: () 
                 Text(stringResource(R.string.addon_place), style = MaterialTheme.typography.titleSmall)
                 ChoiceRow(places.map { (place, label) -> place to stringResource(label) }, a.place) { vm.setAddonPlace(a.id, it) }
 
+                Text(stringResource(R.string.addon_show), style = MaterialTheme.typography.titleSmall)
+                // At least one piece always stays visible: a switch that would hide the last one does nothing
+                val visible = listOf(a.showDot, a.hasIcon && a.showIcon, a.showLabel, a.hasValue && a.showValue).count { it }
+                fun change(dot: Boolean, icon: Boolean, label: Boolean, value: Boolean) {
+                    val remaining = listOf(dot, a.hasIcon && icon, label, a.hasValue && value).count { it }
+                    if (remaining >= 1 || visible == 0) vm.setAddonLook(a.id, dot, icon, label, value)
+                }
+                SwitchRow(stringResource(R.string.addon_show_dot), a.showDot) { change(it, a.showIcon, a.showLabel, a.showValue) }
+                if (a.hasIcon) SwitchRow(stringResource(R.string.addon_show_icon), a.showIcon) { change(a.showDot, it, a.showLabel, a.showValue) }
+                SwitchRow(stringResource(R.string.addon_show_label), a.showLabel) { change(a.showDot, a.showIcon, it, a.showValue) }
+                if (a.hasValue) SwitchRow(stringResource(R.string.addon_show_value), a.showValue) { change(a.showDot, a.showIcon, a.showLabel, it) }
+
                 SwitchRow(stringResource(R.string.addon_pause), a.paused) { vm.setAddonPaused(a.id, it) }
 
                 if (a.data.isNotEmpty()) {

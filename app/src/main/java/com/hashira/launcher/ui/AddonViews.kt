@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,25 +62,33 @@ private fun StatusDot(color: Int, size: Dp) {
     Box(Modifier.size(size).clip(CircleShape).background(Color(color)))
 }
 
-/** What an indicator looks like: a dot, an emoji or both, then the label and the value. */
+/** Every dot and every emoji gets a slot of the same size, so the text of all indicators lines up whatever they show. */
+private val MARK_SLOT = 22.dp
+
+@Composable
+private fun Mark(content: @Composable () -> Unit) {
+    Box(Modifier.size(MARK_SLOT), contentAlignment = Alignment.Center) { content() }
+}
+
+/**
+ * What an indicator looks like: a dot, an emoji or both, then the label and the value.
+ * Which of them are drawn is the user's choice for each add-on. Every piece is centered in a row of the same height.
+ */
 @Composable
 private fun AddonLook(a: AddonView, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (a.style != "icon" || a.icon == null) {
-            StatusDot(a.color, 9.dp)
-            Spacer(Modifier.width(7.dp))
+    val text = listOfNotNull(a.label.takeIf { a.showLabel }, a.text.takeIf { a.showValue }).joinToString(" · ")
+    Row(modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (a.showDot) Mark { StatusDot(a.color, 9.dp) }
+        if (a.icon != null && a.showIcon) Mark { Text(a.icon, fontSize = 16.sp) }
+        if (text.isNotEmpty()) {
+            Text(
+                text,
+                // Without the dot, the color of the text is what shows the state
+                color = if (a.showDot) Color.White.copy(alpha = 0.85f) else Color(a.color),
+                fontSize = 14.sp,
+                style = Legible
+            )
         }
-        if (a.icon != null && a.style != "dot") {
-            Text(a.icon, fontSize = 16.sp)
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            if (a.text != null) "${a.label} · ${a.text}" else a.label,
-            // With only an emoji, the color of the text is what shows the state
-            color = if (a.style == "icon" && a.icon != null) Color(a.color) else Color.White.copy(alpha = 0.85f),
-            fontSize = 14.sp,
-            style = Legible
-        )
     }
 }
 
@@ -225,7 +233,7 @@ private fun AddonDots(items: List<AddonView>, modifier: Modifier, vm: LauncherVi
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (a.icon != null && a.style != "dot") Text(a.icon, fontSize = 16.sp) else StatusDot(a.color, 10.dp)
+                if (a.icon != null && a.showIcon) Text(a.icon, fontSize = 16.sp) else StatusDot(a.color, 10.dp)
             }
         }
     }

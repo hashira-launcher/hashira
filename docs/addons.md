@@ -236,6 +236,7 @@ Tap an add-on in Settings, or **long press** its indicator on the home screen:
 
 - **Check every:** how often it is checked.
 - **Where it appears:** default, top or bottom (left, center, right), or **free**: then drag the indicator anywhere and it stays there.
+- **What to show:** switch the colored dot, the icon, the label and the value on or off, one by one. At least one always stays visible. Without the dot, the color of the text shows the state.
 - **Pause:** stops checking and hides it, without deleting it.
 - **Check now**, **Remove**.
 

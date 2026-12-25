@@ -262,4 +262,27 @@
     <string name="addon_when_while_bad">確認のたびに「問題あり」の間</string>
     <string name="addon_when_while_ok">確認のたびに「OK」の間</string>
     <string name="addon_details">詳細</string>
+    <string name="addon_show">表示する要素</string>
+    <string name="addon_show_dot">色付きのドット</string>
+    <string name="addon_show_icon">アイコン</string>
+    <string name="addon_show_label">ラベル</string>
+    <string name="addon_show_value">値</string>
+    <string name="page_home">ホーム画面</string>
+    <string name="page_list">A–Z 全アプリ一覧</string>
+    <string name="page_header">ヘッダーと天気</string>
+    <string name="page_look">外観</string>
+    <string name="page_gestures">ジェスチャーと触覚</string>
+    <string name="page_addons">アドオン</string>
+    <string name="page_general">一般</string>
+    <string name="settings_search">設定を検索</string>
+    <string name="settings_no_results">一致する設定がありません。</string>
+    <string name="state_on">オン</string>
+    <string name="state_off">オフ</string>
+    <string name="summary_home">お気に入り：%1$d · 位置：%2$s</string>
+    <string name="summary_list">開き方：%s</string>
+    <string name="summary_header_none">表示なし</string>
+    <string name="summary_look">背景：%s</string>
+    <string name="summary_gestures">触覚：%1$s · ダブルタップでロック：%2$s</string>
+    <string name="summary_addons">インストール済み：%d</string>
+    <string name="summary_general">%1$s · バージョン %2$s</string>
 </resources>

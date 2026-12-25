@@ -262,4 +262,27 @@
     <string name="addon_when_while_bad">cada vez que se comprueba y está en Problema</string>
     <string name="addon_when_while_ok">cada vez que se comprueba y está en OK</string>
     <string name="addon_details">Detalles</string>
+    <string name="addon_show">Qué mostrar</string>
+    <string name="addon_show_dot">Punto de color</string>
+    <string name="addon_show_icon">Icono</string>
+    <string name="addon_show_label">Etiqueta</string>
+    <string name="addon_show_value">Valor</string>
+    <string name="page_home">Pantalla de inicio</string>
+    <string name="page_list">Lista completa A–Z</string>
+    <string name="page_header">Encabezado y clima</string>
+    <string name="page_look">Aspecto</string>
+    <string name="page_gestures">Gestos y vibración</string>
+    <string name="page_addons">Complementos</string>
+    <string name="page_general">General</string>
+    <string name="settings_search">Buscar en los ajustes</string>
+    <string name="settings_no_results">Ningún ajuste coincide.</string>
+    <string name="state_on">activado</string>
+    <string name="state_off">desactivado</string>
+    <string name="summary_home">Favoritos: %1$d · Lado: %2$s</string>
+    <string name="summary_list">Se abre con: %s</string>
+    <string name="summary_header_none">Nada visible</string>
+    <string name="summary_look">Fondo: %s</string>
+    <string name="summary_gestures">Vibración: %1$s · Doble toque para bloquear: %2$s</string>
+    <string name="summary_addons">Instalados: %d</string>
+    <string name="summary_general">%1$s · versión %2$s</string>
 </resources>

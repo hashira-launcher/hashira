@@ -236,6 +236,7 @@ Toca un complemento en Ajustes, o **mantén pulsado** su indicador en la pantall
 
 - **Comprobar cada:** cada cuánto se comprueba.
 - **Dónde aparece:** por defecto, arriba o abajo (izquierda, centro, derecha), o **libre**: entonces arrastra el indicador a cualquier lugar y se queda ahí.
+- **Qué mostrar:** activa o desactiva por separado el punto de color, el icono, la etiqueta y el valor. Siempre queda visible al menos uno. Sin el punto, el color del texto muestra el estado.
 - **Pausar:** deja de comprobar y lo oculta, sin borrarlo.
 - **Comprobar ahora**, **Quitar**.
 
